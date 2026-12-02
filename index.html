@@ -2,113 +2,115 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>3D Mobilya Tasarım Stüdyosu</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #0f131a; }
     ::-webkit-scrollbar-thumb { background: #2d3545; border-radius: 4px; }
+    #viewport3d { touch-action: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-[#0d1016] text-slate-100 h-screen overflow-hidden flex flex-col font-sans select-none">
+<body class="bg-[#0d1016] text-slate-100 h-[100dvh] overflow-hidden flex flex-col font-sans select-none">
 
-  <!-- ==================== ÜST STÜDYO BARI ==================== -->
-  <header class="h-14 bg-[#141821] border-b border-slate-800 px-3 flex items-center justify-between gap-2 shrink-0">
-    <div class="flex items-center gap-2 overflow-x-auto">
-      <span class="font-black text-amber-400 tracking-tight text-sm mr-2 hidden sm:inline">3D STÜDYO</span>
-      <button onclick="selectCategory('kitchen')"  id="tab-kitchen"  class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">🍳 Mutfak</button>
-      <button onclick="selectCategory('wardrobe')" id="tab-wardrobe" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">🚪 Gardırop</button>
-      <button onclick="selectCategory('bookcase')" id="tab-bookcase" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">📚 Kitaplık & Masa</button>
-      <button onclick="selectCategory('coffee')"   id="tab-coffee"   class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">☕ Kahve Köşesi</button>
-      <button onclick="selectCategory('tvunit')"   id="tab-tvunit"   class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">📺 TV Ünitesi</button>
-      <button onclick="selectCategory('vestiyer')" id="tab-vestiyer" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">🧥 Vestiyer</button>
-      <button onclick="selectCategory('bathroom')" id="tab-bathroom" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap">🚰 Banyo</button>
+  <header class="bg-[#141821] border-b border-slate-800 px-2.5 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 shrink-0">
+    <div class="flex items-center justify-between sm:hidden">
+      <span class="font-black text-amber-400 tracking-tight text-xs">3D STÜDYO</span>
+      <div class="flex items-center gap-2">
+        <strong id="livePriceBadgeMobile" class="text-xs font-black text-emerald-400">0 ₺</strong>
+        <button onclick="sendWhatsApp()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📲 Teklif</button>
+      </div>
     </div>
 
-    <div class="flex items-center gap-3 shrink-0">
-      <div class="text-right hidden md:block">
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <span class="font-black text-amber-400 tracking-tight text-sm mr-2 hidden sm:inline">3D STÜDYO</span>
+      <button onclick="selectCategory('kitchen')"  id="tab-kitchen"  class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🍳 Mutfak</button>
+      <button onclick="selectCategory('wardrobe')" id="tab-wardrobe" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🚪 Gardırop</button>
+      <button onclick="selectCategory('bunk')"     id="tab-bunk"     class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🛏️ Ranza</button>
+      <button onclick="selectCategory('bedroom')"  id="tab-bedroom"  class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🛋️ Komodin</button>
+      <button onclick="selectCategory('bookcase')" id="tab-bookcase" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">📚 Kitaplık</button>
+      <button onclick="selectCategory('coffee')"   id="tab-coffee"   class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">☕ Kahve</button>
+      <button onclick="selectCategory('tvunit')"   id="tab-tvunit"   class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">📺 TV</button>
+      <button onclick="selectCategory('vestiyer')" id="tab-vestiyer" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🧥 Vestiyer</button>
+      <button onclick="selectCategory('bathroom')" id="tab-bathroom" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🚰 Banyo</button>
+    </div>
+
+    <div class="hidden sm:flex items-center gap-3 shrink-0">
+      <div class="text-right">
         <span id="hardwareMeta" class="text-[10px] text-slate-400 block">0 Plaka • 0 Menteşe</span>
-        <strong id="livePriceBadge" class="text-sm font-black text-emerald-400">0 ₺</strong>
+        <strong id="livePriceBadge" class="text-sm font-black text-emerald-400" title="Tahmini atölye fiyatı, net ölçü sonrası kesinleşir">0 ₺</strong>
       </div>
-      <button onclick="sendWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
-        📲 Teklif Al
-      </button>
+      <button onclick="sendWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📲 Teklif Al</button>
     </div>
   </header>
 
-  <!-- ==================== ANA ALAN ==================== -->
-  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-
-    <!-- SOL: 3D SAHNE -->
-    <div class="relative flex-1 bg-[#161920] min-h-[50vh] lg:min-h-0">
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <div class="relative flex-1 bg-[#161920] min-h-0">
       <div id="viewport3d" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
 
-      <!-- Sahne Üst Sol: Bölme Bazlı / Tümünü Aç-Kapat + Kapak Var/Yok + X-Ray + Ölçek -->
-      <div class="absolute top-3 left-3 flex flex-wrap gap-2">
-        <button id="btnDoorsAnim" onclick="toggleDoorsAnim()" class="bg-[#1b202c]/90 hover:bg-slate-700 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg">
-          🔓 Tümünü Aç
-        </button>
-        <button id="btnShowDoors" onclick="toggleShowDoors()" class="bg-[#1b202c]/90 hover:bg-slate-700 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg">
-          👁️ Kapaklar: Var
-        </button>
-        <button id="btnXray" onclick="toggleXray()" class="bg-[#1b202c]/90 hover:bg-indigo-500 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg">
-          🩻 X-Ray
-        </button>
-        <button id="btnHuman" onclick="toggleHuman()" class="bg-[#1b202c]/90 hover:bg-slate-700 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg">
-          🧍 175cm
-        </button>
+      <!-- Üst Sol Hızlı Araç Çubuğu: Aç/Kapat, Kapak Var/Yok, Geri/İleri, Fotoğraf, X-Ray, Ölçek -->
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap gap-1.5 pointer-events-none">
+        <button id="btnDoorsAnim" onclick="toggleDoorsAnim()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🔓 Tümünü Aç</button>
+        <button id="btnShowDoors" onclick="toggleShowDoors()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">👁️ Kapak: Var</button>
+        <button id="btnUndo" onclick="undoAction()" title="Geri Al (Ctrl+Z)" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg disabled:opacity-40">↩️</button>
+        <button id="btnRedo" onclick="redoAction()" title="İleri Al (Ctrl+Y)" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg disabled:opacity-40">↪️</button>
+        <button onclick="takeScreenshot()" title="3D Görseli İndir" class="pointer-events-auto bg-[#1b202c]/90 hover:bg-emerald-600 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">📸 Foto</button>
+        <button id="btnXray" onclick="toggleXray()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🩻 X-Ray</button>
+        <button id="btnHuman" onclick="toggleHuman()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🧍 175cm</button>
       </div>
 
-      <div class="absolute bottom-3 left-3 flex items-center gap-1.5 bg-[#141821]/85 backdrop-blur p-1.5 rounded-xl border border-slate-800 text-[11px] font-semibold">
-        <button onclick="resetCameraView('angle')" class="px-2.5 py-1 rounded-lg hover:bg-slate-700">Perspektif</button>
-        <button onclick="resetCameraView('front')" class="px-2.5 py-1 rounded-lg hover:bg-slate-700">Ön Cephe</button>
-        <button onclick="resetCameraView('top')"   class="px-2.5 py-1 rounded-lg hover:bg-slate-700">Üstten</button>
+      <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#141821]/85 backdrop-blur p-1 rounded-xl border border-slate-800 text-[10px] sm:text-[11px] font-semibold">
+        <button onclick="resetCameraView('angle')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Perspektif</button>
+        <button onclick="resetCameraView('front')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Ön</button>
+        <button onclick="resetCameraView('top')"   class="px-2 py-1 rounded-lg hover:bg-slate-700">Üst</button>
       </div>
 
-      <div class="absolute bottom-3 right-3 bg-[#141821]/80 backdrop-blur px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] text-slate-300 pointer-events-none hidden sm:block">
-        💡 Tek bölmeyi açmak için dolaba tıkla • <span class="text-amber-400 font-bold">Çıkış: Boşluk / ESC</span>
+      <div id="saveToast" class="absolute bottom-2.5 right-2.5 bg-emerald-600/90 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold opacity-0 transition-opacity duration-300 pointer-events-none">
+        💾 Otomatik Kaydedildi
       </div>
     </div>
 
-    <!-- SAĞ: 4 SEKMELİ KONTROL PANELİ -->
-    <aside class="w-full lg:w-[395px] bg-[#141821] border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 h-[45vh] lg:h-auto">
-      
-      <div class="grid grid-cols-4 border-b border-slate-800 bg-[#10141c] text-[11px] font-bold shrink-0">
-        <button onclick="setPanelTab('module')"   id="ptab-module"   class="py-3 border-b-2 border-amber-400 text-amber-400">1. Modül</button>
-        <button onclick="setPanelTab('style')"    id="ptab-style"    class="py-3 text-slate-400 hover:text-white">2. Kapak</button>
-        <button onclick="setPanelTab('hardware')" id="ptab-hardware" class="py-3 text-slate-400 hover:text-white">3. Genel</button>
-        <button onclick="setPanelTab('room')"     id="ptab-room"     class="py-3 text-slate-400 hover:text-white">4. Oda/Eğim</button>
+    <aside id="controlPanel" class="w-full lg:w-[395px] bg-[#141821] border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 transition-all duration-200 h-[52vh] lg:h-auto">
+      <button onclick="toggleMobileSheet()" class="lg:hidden w-full py-2 px-3 bg-[#10141c] border-b border-slate-800 flex items-center justify-between text-xs font-bold text-amber-400 shrink-0">
+        <span id="mobileSheetLabel">⚙️ Ayarlar & Modüller</span>
+        <span id="mobileSheetIcon" class="text-[11px] bg-slate-800 text-slate-200 px-2 py-0.5 rounded-md">▼ Küçült</span>
+      </button>
+
+      <div id="panelTabsBar" class="grid grid-cols-4 border-b border-slate-800 bg-[#10141c] text-[11px] font-bold shrink-0">
+        <button onclick="setPanelTab('module')"   id="ptab-module"   class="py-2.5 sm:py-3 border-b-2 border-amber-400 text-amber-400">1. Modül</button>
+        <button onclick="setPanelTab('style')"    id="ptab-style"    class="py-2.5 sm:py-3 text-slate-400">2. Kapak</button>
+        <button onclick="setPanelTab('hardware')" id="ptab-hardware" class="py-2.5 sm:py-3 text-slate-400">3. Genel</button>
+        <button onclick="setPanelTab('room')"     id="ptab-room"     class="py-2.5 sm:py-3 text-slate-400">4. Oda/Eğim</button>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div id="panelScrollBody" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4">
 
-        <!-- SEKME 1: SEÇİLİ MODÜL / KÖŞE / TÜM DOLAP -->
+        <!-- SEKME 1 -->
         <div id="ppanel-module" class="space-y-4">
-          
-          <div id="allCabinetNotice" class="bg-[#1b202c] p-4 rounded-xl border border-slate-700/80 space-y-3 text-center">
+          <div id="allCabinetNotice" class="bg-[#1b202c] p-3.5 rounded-xl border border-slate-700/80 space-y-3 text-center">
             <span class="text-xs font-black text-amber-400 block">📦 TÜM DOLAP GÖRÜNÜMÜ</span>
-            <p class="text-xs text-slate-400">Sadece tek bir bölmenin kapağını açmak veya ayarlamak için 3D dolaba tıklayın.</p>
+            <p class="text-xs text-slate-400">Düzenlemek veya kapağını açmak için 3D dolaba dokunun.</p>
             <div id="quickSecButtons" class="flex flex-wrap justify-center gap-1.5 pt-1"></div>
-            <button onclick="changeTotalSections(1)" class="w-full py-2 rounded-lg bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 text-xs font-bold">+ Ana Duvara Sütun Ekle</button>
+            <button onclick="changeTotalSections(1)" class="w-full py-2 rounded-lg bg-emerald-600/20 text-emerald-400 text-xs font-bold">+ Ana Duvara Sütun Ekle</button>
           </div>
 
           <div id="singleModuleEditor" class="hidden space-y-3.5">
             <div class="bg-[#1b202c] p-3 rounded-xl border border-amber-500/40 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
                 <span id="activeSectionTitle" class="text-xs font-black text-amber-400">#1. Sütun</span>
-                <button onclick="deselectSection()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded font-bold">✕ Tüm Dolap</button>
+                <button onclick="deselectSection()" class="text-[10px] bg-slate-800 text-slate-200 px-2 py-1 rounded font-bold">✕ Tüm Dolap</button>
               </div>
-              <button id="btnOpenSingle" onclick="toggleSelectedDoor()" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition">
-                🔓 Sadece Bu Bölümü Aç
-              </button>
+              <button id="btnOpenSingle" onclick="toggleSelectedDoor()" class="w-full py-2 rounded-lg bg-slate-800 text-xs font-bold">🔓 Sadece Bu Bölümü Aç</button>
               <div id="mainOrderRow" class="flex gap-1">
-                <button onclick="moveSection(-1)" class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">◀ Sola</button>
-                <button onclick="moveSection(1)"  class="flex-1 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold">Sağa ▶</button>
-                <button onclick="changeTotalSections(1)"  class="px-2.5 py-1 rounded bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/40 text-xs font-bold">+ Ekle</button>
-                <button onclick="changeTotalSections(-1)" class="px-2.5 py-1 rounded bg-rose-600/20 text-rose-400 hover:bg-rose-600/40 text-xs font-bold">Sil</button>
+                <button onclick="moveSection(-1)" class="flex-1 py-1.5 rounded bg-slate-800 text-xs font-bold">◀ Sola</button>
+                <button onclick="moveSection(1)"  class="flex-1 py-1.5 rounded bg-slate-800 text-xs font-bold">Sağa ▶</button>
+                <button onclick="changeTotalSections(1)"  class="px-2.5 py-1.5 rounded bg-emerald-600/20 text-emerald-400 text-xs font-bold">+ Ekle</button>
+                <button onclick="changeTotalSections(-1)" class="px-2.5 py-1.5 rounded bg-rose-600/20 text-rose-400 text-xs font-bold">Sil</button>
               </div>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="zoneBtn-base"  onclick="setZone('base')"  class="py-1.5 rounded-lg text-xs font-bold">⬇️ Alt / Boy</button>
@@ -116,16 +118,18 @@
               </div>
             </div>
 
-            <!-- Kapak Açılış Sistemi -->
             <div id="doorSysCtl" class="space-y-1.5">
-              <span class="text-[11px] font-bold text-slate-400 uppercase">Kapak Açılış Sistemi</span>
-              <div class="grid grid-cols-2 gap-1.5">
-                <button id="ds-hinged"  onclick="setDoorSystem('hinged')"  class="py-1.5 rounded-lg text-xs font-bold">🚪 Menteşeli</button>
-                <button id="ds-sliding" onclick="setDoorSystem('sliding')" class="py-1.5 rounded-lg text-xs font-bold">↔️ Raylı (Sürgülü)</button>
+              <span class="text-[11px] font-bold text-slate-400 uppercase">Kapak Açılış Sistemi & Yönü</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="ds-hinged-left"   onclick="setDoorSystem('hinged-left')"   class="py-2 rounded-lg text-[11px] font-bold">◧ Tek (Sol)</button>
+                <button id="ds-hinged-right"  onclick="setDoorSystem('hinged-right')"  class="py-2 rounded-lg text-[11px] font-bold">◨ Tek (Sağ)</button>
+                <button id="ds-hinged-double" onclick="setDoorSystem('hinged-double')" class="py-2 rounded-lg text-[11px] font-bold">◫ Çift Kapak</button>
+                <button id="ds-lift-single"   onclick="setDoorSystem('lift-single')"   class="py-2 rounded-lg text-[11px] font-bold">⬆️ Üste Açılan</button>
+                <button id="ds-lift-bifold"   onclick="setDoorSystem('lift-bifold')"   class="py-2 rounded-lg text-[11px] font-bold">⏫ Katlanır Üst</button>
+                <button id="ds-sliding"       onclick="setDoorSystem('sliding')"       class="py-2 rounded-lg text-[11px] font-bold">↔️ Raylı</button>
               </div>
             </div>
 
-            <!-- Bölme Önü (Aynalı dahil 4 seçenek) -->
             <div id="doorModeCtl" class="space-y-1.5">
               <span class="text-[11px] font-bold text-slate-400 uppercase">Bölme Önü</span>
               <div class="grid grid-cols-4 gap-1">
@@ -136,56 +140,56 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
-              <div class="bg-[#1b202c] p-2.5 rounded-xl border border-slate-800 flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-300">Raf</span>
-                <div class="flex items-center gap-2">
-                  <button onclick="updateActiveSection('shelves', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold">-</button>
-                  <span id="secShelvesVal" class="text-xs font-bold text-amber-400 w-3 text-center">2</span>
-                  <button onclick="updateActiveSection('shelves', 1)"  class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold">+</button>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="bg-[#1b202c] p-2 rounded-xl border border-slate-800 flex flex-col items-center gap-1">
+                <span class="text-[10px] text-slate-400">Raf</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="updateActiveSection('shelves', -1)" class="w-6 h-6 rounded bg-slate-800 font-bold">-</button>
+                  <span id="secShelvesVal" class="text-xs font-bold text-amber-400">2</span>
+                  <button onclick="updateActiveSection('shelves', 1)"  class="w-6 h-6 rounded bg-slate-800 font-bold">+</button>
                 </div>
               </div>
-              <div id="drawerCtl" class="bg-[#1b202c] p-2.5 rounded-xl border border-slate-800 flex items-center justify-between">
-                <span class="text-xs font-semibold text-slate-300">Çekmece</span>
-                <div class="flex items-center gap-2">
-                  <button onclick="updateActiveSection('drawers', -1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold">-</button>
-                  <span id="secDrawersVal" class="text-xs font-bold text-amber-400 w-3 text-center">2</span>
-                  <button onclick="updateActiveSection('drawers', 1)"  class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 font-bold">+</button>
+              <div id="drawerCtl" class="bg-[#1b202c] p-2 rounded-xl border border-slate-800 flex flex-col items-center gap-1">
+                <span class="text-[10px] text-slate-400">Çekmece</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="updateActiveSection('drawers', -1)" class="w-6 h-6 rounded bg-slate-800 font-bold">-</button>
+                  <span id="secDrawersVal" class="text-xs font-bold text-amber-400">0</span>
+                  <button onclick="updateActiveSection('drawers', 1)"  class="w-6 h-6 rounded bg-slate-800 font-bold">+</button>
+                </div>
+              </div>
+              <div id="vDivCtl" class="bg-[#1b202c] p-2 rounded-xl border border-slate-800 flex flex-col items-center gap-1">
+                <span class="text-[10px] text-slate-400">Dikey Dikme</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="updateActiveSection('vdiv', -1)" class="w-6 h-6 rounded bg-slate-800 font-bold">-</button>
+                  <span id="secVDivVal" class="text-xs font-bold text-amber-400">0</span>
+                  <button onclick="updateActiveSection('vdiv', 1)"  class="w-6 h-6 rounded bg-slate-800 font-bold">+</button>
                 </div>
               </div>
             </div>
 
-            <!-- Özgün Dikey Katman -->
             <div id="customStackBox" class="bg-[#1b202c] p-3 rounded-xl border border-indigo-500/40 space-y-2.5">
               <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-indigo-300 uppercase">🧩 Özgün Katman (Alttan Üste)</span>
-                <button onclick="clearCustomStack()" class="text-[10px] text-slate-400 hover:text-white font-bold">Standarta Dön</button>
+                <span class="text-[11px] font-bold text-indigo-300 uppercase">🧩 Özgün Katman (Her Kapak Ayrı)</span>
+                <button onclick="clearCustomStack()" class="text-[10px] text-slate-400 hover:text-white font-bold">Standart</button>
               </div>
               <div class="flex flex-wrap gap-1">
-                <button onclick="applyAlternatePreset()" class="px-2 py-1 rounded bg-indigo-600/30 text-indigo-200 hover:bg-indigo-600/50 text-[10px] font-bold">⚡ Kapak-Çekmece-Kapak</button>
-                <button onclick="addStackLayer('door')"   class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">+ Kapak</button>
-                <button onclick="addStackLayer('mirror')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">+ Ayna</button>
-                <button onclick="addStackLayer('drawer')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">+ Çekmece</button>
-                <button onclick="addStackLayer('glass')"  class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">+ Cam</button>
-                <button onclick="addStackLayer('open')"   class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold">+ Açık</button>
+                <button onclick="applyAlternatePreset()" class="px-2 py-1 rounded bg-indigo-600/30 text-indigo-200 text-[10px] font-bold">⚡ Kapak-Çekmece-Kapak</button>
+                <button onclick="addStackLayer('door')"   class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Kapak</button>
+                <button onclick="addStackLayer('mirror')" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Ayna</button>
+                <button onclick="addStackLayer('drawer')" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Çekmece</button>
+                <button onclick="addStackLayer('glass')"  class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Cam</button>
+                <button onclick="addStackLayer('open')"   class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Açık</button>
               </div>
               <div id="customStackList" class="space-y-1.5"></div>
             </div>
 
-            <!-- Bağımsız Sütun Ölçüsü (Geniş kapaklar için 180cm'e kadar) -->
             <div id="secDimsBox" class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-bold text-slate-400 uppercase">Bağımsız Sütun Ölçüsü</span>
-                <button onclick="resetSectionDimensions()" class="text-[10px] text-amber-400 hover:underline font-bold">🔄 Sıfırla</button>
+                <button onclick="resetSectionDimensions()" class="text-[10px] text-amber-400 font-bold">🔄 Sıfırla</button>
               </div>
-              <div>
-                <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Genişlik (30 - 180 cm)</span><strong id="secCustomWVal" class="text-amber-400">60 cm</strong></div>
-                <input id="secCustomWInput" type="range" min="30" max="180" step="5" value="60" class="w-full accent-amber-400">
-              </div>
-              <div>
-                <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Yükseklik</span><strong id="secCustomHVal" class="text-amber-400">220 cm</strong></div>
-                <input id="secCustomHInput" type="range" min="50" max="260" step="5" value="220" class="w-full accent-amber-400">
-              </div>
+              <div><div class="flex justify-between text-xs mb-1"><span>Genişlik (30-220cm)</span><strong id="secCustomWVal" class="text-amber-400">60 cm</strong></div><input id="secCustomWInput" type="range" min="30" max="220" step="5" value="60" class="w-full accent-amber-400"></div>
+              <div><div class="flex justify-between text-xs mb-1"><span>Yükseklik</span><strong id="secCustomHVal" class="text-amber-400">220 cm</strong></div><input id="secCustomHInput" type="range" min="45" max="260" step="5" value="220" class="w-full accent-amber-400"></div>
             </div>
 
             <div id="moduleCardsWrap">
@@ -195,63 +199,53 @@
           </div>
         </div>
 
-        <!-- SEKME 2: KAPAK, MALZEME & RENK -->
+        <!-- SEKME 2 -->
         <div id="ppanel-style" class="hidden space-y-4">
-          <div>
-            <span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Renk & Ahşap Doku</span>
-            <div id="colorGrid" class="grid grid-cols-3 gap-2"></div>
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-indigo-500/40 space-y-2">
+            <span class="text-[11px] font-bold text-indigo-300 uppercase block">↔️ Tüm Dolap Raylı Kapak</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setGlobalSliding(0)" id="gs-0" class="py-1.5 rounded-lg text-xs font-bold">Kapalı</button>
+              <button onclick="setGlobalSliding(2)" id="gs-2" class="py-1.5 rounded-lg text-xs font-bold">2 Kayar Kapı</button>
+              <button onclick="setGlobalSliding(3)" id="gs-3" class="py-1.5 rounded-lg text-xs font-bold">3 Kayar Kapı</button>
+            </div>
+            <div id="gsMirrorBox" class="hidden pt-1">
+              <span class="text-[10px] text-slate-400 block mb-1">Raylı Kapak Aynası</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="setGlobalSlidingMirror('none')"   id="gsm-none"   class="py-1 rounded-lg text-[11px] font-bold">Ayna Yok</button>
+                <button onclick="setGlobalSlidingMirror('center')" id="gsm-center" class="py-1 rounded-lg text-[11px] font-bold">🪞 Orta Ayna</button>
+                <button onclick="setGlobalSlidingMirror('all')"    id="gsm-all"    class="py-1 rounded-lg text-[11px] font-bold">🪞 Tümü</button>
+              </div>
+            </div>
           </div>
-          <div>
-            <span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Modeli (3D Profil)</span>
-            <div id="profileGrid" class="grid grid-cols-2 gap-1.5"></div>
-          </div>
-          <div>
-            <span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Malzemesi</span>
-            <div id="materialGrid" class="grid grid-cols-2 gap-1.5"></div>
-          </div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Renk & Ahşap Doku</span><div id="colorGrid" class="grid grid-cols-3 gap-2"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Modeli</span><div id="profileGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Malzemesi</span><div id="materialGrid" class="grid grid-cols-2 gap-1.5"></div></div>
           <p id="cncLockNotice" class="text-[11px] text-amber-400 bg-amber-400/10 p-2 rounded-lg empty:hidden"></p>
         </div>
 
-        <!-- SEKME 3: DÜZ / SOL L / SAĞ L / U TİPİ + GENEL ÖLÇÜLER + KULP & RAY -->
+        <!-- SEKME 3 -->
         <div id="ppanel-hardware" class="hidden space-y-4">
           <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
-            <span class="text-[11px] font-bold text-slate-400 uppercase block">Plan Yerleşimi (Düz / L / U Tipi)</span>
+            <span class="text-[11px] font-bold text-slate-400 uppercase block">Plan Yerleşimi (Düz / L / U)</span>
             <div class="grid grid-cols-4 gap-1">
-              <button onclick="setWallShape('straight')" id="shp-straight" class="py-1.5 rounded-lg text-[11px] font-bold">📏 Düz</button>
-              <button onclick="setWallShape('l-left')"   id="shp-l-left"   class="py-1.5 rounded-lg text-[11px] font-bold">↰ Sol L</button>
-              <button onclick="setWallShape('l-right')"  id="shp-l-right"  class="py-1.5 rounded-lg text-[11px] font-bold">↱ Sağ L</button>
-              <button onclick="setWallShape('u-shape')"  id="shp-u-shape"  class="py-1.5 rounded-lg text-[11px] font-bold">⊔ U Tipi</button>
+              <button onclick="setWallShape('straight')" id="shp-straight" class="py-2 rounded-lg text-[11px] font-bold">📏 Düz</button>
+              <button onclick="setWallShape('l-left')"   id="shp-l-left"   class="py-2 rounded-lg text-[11px] font-bold">↰ Sol L</button>
+              <button onclick="setWallShape('l-right')"  id="shp-l-right"  class="py-2 rounded-lg text-[11px] font-bold">↱ Sağ L</button>
+              <button onclick="setWallShape('u-shape')"  id="shp-u-shape"  class="py-2 rounded-lg text-[11px] font-bold">⊔ U Tipi</button>
             </div>
-            <div id="lReturnLeftBox" class="hidden pt-1">
-              <div class="flex justify-between text-xs mb-1"><span class="text-amber-300">Sol Dönüş Duvarı</span><strong id="returnWLeftVal" class="text-amber-400">160 cm</strong></div>
-              <input id="returnWLeftInput" type="range" min="135" max="320" step="5" value="160" class="w-full accent-amber-400">
-            </div>
-            <div id="lReturnRightBox" class="hidden pt-1">
-              <div class="flex justify-between text-xs mb-1"><span class="text-amber-300">Sağ Dönüş Duvarı</span><strong id="returnWRightVal" class="text-amber-400">160 cm</strong></div>
-              <input id="returnWRightInput" type="range" min="135" max="320" step="5" value="160" class="w-full accent-amber-400">
-            </div>
+            <div id="lReturnLeftBox" class="hidden pt-1"><div class="flex justify-between text-xs mb-1"><span class="text-amber-300">Sol Dönüş</span><strong id="returnWLeftVal" class="text-amber-400">160 cm</strong></div><input id="returnWLeftInput" type="range" min="135" max="320" step="5" value="160" class="w-full accent-amber-400"></div>
+            <div id="lReturnRightBox" class="hidden pt-1"><div class="flex justify-between text-xs mb-1"><span class="text-amber-300">Sağ Dönüş</span><strong id="returnWRightVal" class="text-amber-400">160 cm</strong></div><input id="returnWRightInput" type="range" min="135" max="320" step="5" value="160" class="w-full accent-amber-400"></div>
           </div>
 
           <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
             <span class="text-[11px] font-bold text-slate-400 uppercase block">Genel Ölçüler & Alt Boşluk</span>
-            <div>
-              <div class="flex justify-between text-xs mb-1"><span>Ana Duvar Uzunluğu</span><strong id="widthVal" class="text-amber-400">280 cm</strong></div>
-              <input id="widthInput" type="range" min="80" max="500" step="5" value="280" class="w-full accent-amber-400">
-              <span id="widthOverflowWarn" class="text-[10px] text-rose-400 hidden block mt-1"></span>
-            </div>
-            <div>
-              <div class="flex justify-between text-xs mb-1"><span>Ana Yükseklik</span><strong id="heightVal" class="text-amber-400">225 cm</strong></div>
-              <input id="heightInput" type="range" min="70" max="260" step="5" value="225" class="w-full accent-amber-400">
-            </div>
-            <div>
-              <div class="flex justify-between text-xs mb-1"><span>Alt Derinlik</span><strong id="depthVal" class="text-amber-400">60 cm</strong></div>
-              <input id="depthInput" type="range" min="25" max="70" step="2" value="60" class="w-full accent-amber-400">
-            </div>
+            <div><div class="flex justify-between text-xs mb-1"><span>Ana Uzunluk</span><strong id="widthVal" class="text-amber-400">280 cm</strong></div><input id="widthInput" type="range" min="80" max="500" step="5" value="280" class="w-full accent-amber-400"><span id="widthOverflowWarn" class="text-[10px] text-rose-400 hidden block mt-1"></span></div>
+            <div><div class="flex justify-between text-xs mb-1"><span>Ana Yükseklik</span><strong id="heightVal" class="text-amber-400">225 cm</strong></div><input id="heightInput" type="range" min="70" max="260" step="5" value="225" class="w-full accent-amber-400"></div>
+            <div><div class="flex justify-between text-xs mb-1"><span>Alt Derinlik</span><strong id="depthVal" class="text-amber-400">60 cm</strong></div><input id="depthInput" type="range" min="25" max="100" step="2" value="60" class="w-full accent-amber-400"></div>
             <div class="pt-1 space-y-2">
-              <span class="text-[11px] text-slate-400 block">Zemin / Montaj Tipi</span>
               <div class="grid grid-cols-3 gap-1.5">
-                <button onclick="setMount('plinth')"   id="mnt-plinth"   class="py-1.5 rounded-lg text-xs font-bold">Bazalı</button>
-                <button onclick="setMount('legs')"     id="mnt-legs"     class="py-1.5 rounded-lg text-xs font-bold">Ayaklı</button>
+                <button onclick="setMount('plinth')" id="mnt-plinth" class="py-1.5 rounded-lg text-xs font-bold">Bazalı</button>
+                <button onclick="setMount('legs')"   id="mnt-legs"   class="py-1.5 rounded-lg text-xs font-bold">Ayaklı</button>
                 <button onclick="setMount('floating')" id="mnt-floating" class="py-1.5 rounded-lg text-xs font-bold">Asma</button>
               </div>
               <label id="plinthDrawerRow" class="flex items-center justify-between bg-slate-800/70 p-2 rounded-lg cursor-pointer">
@@ -261,24 +255,17 @@
             </div>
           </div>
 
-          <div>
-            <span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kulp Sistemi</span>
-            <div id="handleGrid" class="grid grid-cols-2 gap-1.5"></div>
-          </div>
-
-          <div>
-            <span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Çekmece Ray Kalitesi</span>
-            <div id="slideGrid" class="grid grid-cols-2 gap-1.5"></div>
-          </div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kulp Sistemi</span><div id="handleGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Çekmece Ray Kalitesi</span><div id="slideGrid" class="grid grid-cols-2 gap-1.5"></div></div>
         </div>
 
-        <!-- SEKME 4: ODA DUVARLARI, MERDİVEN ALTI EĞİM, DİKEY KOLON & ÜST YATAY KİRİŞ -->
+        <!-- SEKME 4 -->
         <div id="ppanel-room" class="hidden space-y-4">
           <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2">
-            <span class="text-[11px] font-bold text-amber-400 uppercase block">🧱 Yan Oda Duvarları (Niş / Gömme)</span>
+            <span class="text-[11px] font-bold text-amber-400 uppercase block">🧱 Yan Oda Duvarları</span>
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="toggleSideWall('left')"  id="sw-left"  class="py-1.5 rounded-lg text-xs font-bold">⬅️ Sol Duvar</button>
-              <button onclick="toggleSideWall('right')" id="sw-right" class="py-1.5 rounded-lg text-xs font-bold">➡️ Sağ Duvar</button>
+              <button onclick="toggleSideWall('left')"  id="sw-left"  class="py-2 rounded-lg text-xs font-bold">⬅️ Sol Duvar</button>
+              <button onclick="toggleSideWall('right')" id="sw-right" class="py-2 rounded-lg text-xs font-bold">➡️ Sağ Duvar</button>
             </div>
           </div>
 
@@ -289,21 +276,17 @@
               <button onclick="setSlope('left')"  id="slp-left"  class="py-1.5 rounded-lg text-xs font-bold">◿ Sol Eğim</button>
               <button onclick="setSlope('right')" id="slp-right" class="py-1.5 rounded-lg text-xs font-bold">◺ Sağ Eğim</button>
             </div>
-            <div id="slopeLowBox" class="hidden pt-1">
-              <div class="flex justify-between text-xs mb-1"><span class="text-slate-300">Alçak Kenar Yüksekliği</span><strong id="slopeLowVal" class="text-amber-400">105 cm</strong></div>
-              <input id="slopeLowInput" type="range" min="70" max="200" step="5" value="105" class="w-full accent-amber-400">
-            </div>
+            <div id="slopeLowBox" class="hidden pt-1"><div class="flex justify-between text-xs mb-1"><span>Alçak Kenar</span><strong id="slopeLowVal" class="text-amber-400">105 cm</strong></div><input id="slopeLowInput" type="range" min="70" max="200" step="5" value="105" class="w-full accent-amber-400"></div>
           </div>
 
           <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-3">
             <div class="flex items-center justify-between gap-1">
               <span class="text-[11px] font-bold text-amber-400 uppercase">🧱 Kolon & Üst Kiriş</span>
               <div class="flex gap-1">
-                <button onclick="addColumn('vertical')" class="px-2 py-1 rounded-lg bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/40 text-[11px] font-bold">+ Dikey Kolon</button>
-                <button onclick="addColumn('beam')"     class="px-2 py-1 rounded-lg bg-sky-600/20 text-sky-400 hover:bg-sky-600/40 text-[11px] font-bold">+ Yatay Kiriş</button>
+                <button onclick="addColumn('vertical')" class="px-2 py-1 rounded-lg bg-emerald-600/20 text-emerald-400 text-[11px] font-bold">+ Kolon</button>
+                <button onclick="addColumn('beam')"     class="px-2 py-1 rounded-lg bg-sky-600/20 text-sky-400 text-[11px] font-bold">+ Kiriş</button>
               </div>
             </div>
-            <p class="text-[10px] text-slate-400">Kolon dolap sığmayacak kadar daraltırsa komşu dolap kolona kadar otomatik uzar.</p>
             <div id="columnsList" class="space-y-2.5"></div>
           </div>
         </div>
@@ -312,592 +295,13 @@
     </aside>
   </div>
 
-  <!-- 6 MODÜLER DOSYA -->
+  <!-- 8 MODÜLER DOSYA -->
   <script src="presets.js"></script>
   <script src="room3d.js"></script>
   <script src="doors3d.js"></script>
+  <script src="bunk3d.js"></script>
   <script src="cabinet3d.js"></script>
   <script src="calculator.js"></script>
-  <script>
-    function getSelectedSecObj() {
-      const st = state.selectedTarget;
-      if (!st) return null;
-      if (st.wall === 'main') return state.sectionsData[st.idx] || null;
-      if (st.wall === 'return-left') return state.returnSectionsLeft[st.idx] || null;
-      if (st.wall === 'return-right') return state.returnSectionsRight[st.idx] || null;
-      return null;
-    }
-
-    function getSelectedCornerObj() {
-      const st = state.selectedTarget;
-      if (!st) return null;
-      if (st.wall === 'corner-left') return state.cornerDataLeft;
-      if (st.wall === 'corner-right') return state.cornerDataRight;
-      return null;
-    }
-
-    function updateOpenButtonsUI() {
-      const st = state.selectedTarget;
-      const topBtn = document.getElementById('btnDoorsAnim');
-      const singleBtn = document.getElementById('btnOpenSingle');
-
-      if (st) {
-        const key = makeTargetKey(st.wall, st.idx, st.zone);
-        const open = isTargetOpen(key);
-        topBtn.textContent = open ? '🔒 Seçili Bölümü Kapat' : '🔓 Seçili Bölümü Aç';
-        topBtn.className = open
-          ? 'bg-amber-400 text-slate-950 hover:bg-amber-300 backdrop-blur border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg'
-          : 'bg-[#1b202c]/90 hover:bg-slate-700 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg';
-        if (singleBtn) {
-          singleBtn.textContent = open ? '🔒 Bu Bölümü Kapat' : '🔓 Sadece Bu Bölümü Aç';
-          singleBtn.className = open
-            ? 'w-full py-1.5 rounded-lg bg-amber-400 text-slate-950 hover:bg-amber-300 text-xs font-bold transition'
-            : 'w-full py-1.5 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition';
-        }
-      } else {
-        const anyOpen = Object.values(state.openTargets).some(Boolean);
-        topBtn.textContent = anyOpen ? '🔒 Tümünü Kapat' : '🔓 Tümünü Aç';
-        topBtn.className = anyOpen
-          ? 'bg-amber-400 text-slate-950 hover:bg-amber-300 backdrop-blur border border-amber-300 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg'
-          : 'bg-[#1b202c]/90 hover:bg-slate-700 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg';
-      }
-    }
-
-    function renderInspector() {
-      const cat = state.category;
-      const st = state.selectedTarget;
-      const activeCls = 'bg-amber-400 text-slate-950', idleCls = 'bg-slate-800 text-slate-300 hover:bg-slate-700';
-
-      document.getElementById('allCabinetNotice').classList.toggle('hidden', !!st);
-      document.getElementById('singleModuleEditor').classList.toggle('hidden', !st);
-
-      if (!st) {
-        const widths = getSectionWidthsCm();
-        let btns = state.sectionsData.map((s, i) => `
-          <button onclick="selectTarget('main', ${i}, 'base')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition">
-            #${i + 1} (${widths[i]}cm)
-          </button>`).join('');
-        if (hasLeftWing()) {
-          btns += `<button onclick="selectTarget('corner-left', 0, 'base')" class="px-2.5 py-1 rounded-lg bg-indigo-900/60 text-indigo-200 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition">📐 Sol Köşe</button>`;
-          btns += state.returnSectionsLeft.map((_, m) => `
-            <button onclick="selectTarget('return-left', ${m}, 'base')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition">Sol-${m + 1}</button>`).join('');
-        }
-        if (hasRightWing()) {
-          btns += `<button onclick="selectTarget('corner-right', 0, 'base')" class="px-2.5 py-1 rounded-lg bg-indigo-900/60 text-indigo-200 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition">📐 Sağ Köşe</button>`;
-          btns += state.returnSectionsRight.map((_, m) => `
-            <button onclick="selectTarget('return-right', ${m}, 'base')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-xs font-bold transition">Sağ-${m + 1}</button>`).join('');
-        }
-        document.getElementById('quickSecButtons').innerHTML = btns;
-      } else {
-        const isMain = st.wall === 'main';
-        const isCorner = (st.wall === 'corner-left' || st.wall === 'corner-right');
-        const isBase = st.zone === 'base';
-        const sec = getSelectedSecObj();
-        const cObj = getSelectedCornerObj();
-        const isKitchen = ['kitchen', 'coffee', 'bathroom'].includes(cat);
-
-        document.getElementById('mainOrderRow').style.display = isMain ? 'flex' : 'none';
-        document.getElementById('secDimsBox').style.display = isMain ? 'block' : 'none';
-        document.getElementById('moduleCardsWrap').style.display = isCorner ? 'none' : 'block';
-
-        const hasUpper = isCorner ? isKitchen : (CATEGORY_PRESETS[cat].hasUpperZone && !(BASE_LAYOUT_TYPES[sec?.baseType]?.isTall) && state.slopeType === 'none');
-        document.getElementById('zoneBtn-upper').classList.toggle('hidden', !hasUpper);
-        if (!hasUpper && st.zone === 'upper') st.zone = 'base';
-
-        document.getElementById('zoneBtn-base').className = `py-1.5 rounded-lg text-xs font-bold ${st.zone === 'base' ? activeCls : idleCls}`;
-        document.getElementById('zoneBtn-upper').className = `py-1.5 rounded-lg text-xs font-bold ${st.zone === 'upper' ? activeCls : idleCls}`;
-
-        if (isCorner && cObj) {
-          const sideLbl = st.wall === 'corner-left' ? 'Sol' : 'Sağ';
-          document.getElementById('activeSectionTitle').textContent = isBase ? `📐 ${sideLbl} Köşe Alt` : `📐 ${sideLbl} Köşe Üst`;
-          document.getElementById('doorSysCtl').style.display = 'none';
-          document.getElementById('drawerCtl').style.display = 'none';
-          document.getElementById('customStackBox').style.display = 'none';
-          document.getElementById('doorModeCtl').style.display = 'block';
-          document.getElementById('secShelvesVal').textContent = isBase ? cObj.baseShelves : cObj.upperShelves;
-          const cm = isBase ? cObj.baseDoorMode : cObj.upperDoorMode;
-          ['door', 'mirror', 'glass', 'open'].forEach(m => {
-            document.getElementById('dm-' + m).className = `py-1.5 rounded-lg text-[11px] font-bold ${cm === m ? activeCls : idleCls}`;
-          });
-        } else if (sec) {
-          const bInfo = BASE_LAYOUT_TYPES[sec.baseType] || {};
-          if (isMain) {
-            const widths = getSectionWidthsCm();
-            const curW = widths[st.idx], curH = getSectionHeightCm(sec, st.idx);
-            document.getElementById('activeSectionTitle').textContent = `#${st.idx + 1}. Sütun (${curW}x${curH} cm)`;
-            document.getElementById('secCustomWInput').value = curW;
-            document.getElementById('secCustomWVal').textContent = curW + ' cm';
-            document.getElementById('secCustomHInput').value = curH;
-            document.getElementById('secCustomHVal').textContent = curH + ' cm';
-          } else {
-            const sideLbl = st.wall === 'return-left' ? 'Sol' : 'Sağ';
-            document.getElementById('activeSectionTitle').textContent = `${sideLbl} Kanat #${st.idx + 1} (${isBase ? 'Alt/Boy' : 'Üst'})`;
-          }
-
-          const curSys = isBase ? (sec.doorSystem || 'hinged') : (sec.upperDoorSystem || 'hinged');
-          const hideDoorSys = isBase && ['base_dishwasher', 'base_washer', 'base_oven', 'low_desk', 'base_drawers'].includes(sec.baseType);
-          document.getElementById('doorSysCtl').style.display = hideDoorSys ? 'none' : 'block';
-          document.getElementById('ds-hinged').className = `py-1.5 rounded-lg text-xs font-bold ${curSys === 'hinged' ? activeCls : idleCls}`;
-          document.getElementById('ds-sliding').className = `py-1.5 rounded-lg text-xs font-bold ${curSys === 'sliding' ? activeCls : idleCls}`;
-
-          const noDoorModeTypes = ['base_dishwasher', 'base_washer', 'base_oven', 'tall_oven_tower', 'tall_laundry_tower', 'low_desk', 'base_drawers', 'tall_tier_drawer'];
-          document.getElementById('doorModeCtl').style.display = (!isBase || noDoorModeTypes.includes(sec.baseType) || (sec.customStack?.length > 0)) ? 'none' : 'block';
-          ['door', 'mirror', 'glass', 'open'].forEach(m => {
-            document.getElementById('dm-' + m).className = `py-1.5 rounded-lg text-[11px] font-bold ${(sec.doorMode || 'door') === m ? activeCls : idleCls}`;
-          });
-
-          document.getElementById('secShelvesVal').textContent = isBase ? sec.baseShelves : sec.upperShelves;
-          document.getElementById('secDrawersVal').textContent = effDrawers(sec);
-          document.getElementById('drawerCtl').style.display = (!isBase || bInfo.noDrawers || (sec.customStack?.length > 0)) ? 'none' : 'flex';
-
-          const showStack = isBase && bInfo.isTall && !['tall_fridge', 'tall_oven_tower', 'tall_laundry_tower', 'tall_desk_unit'].includes(sec.baseType);
-          document.getElementById('customStackBox').style.display = showStack ? 'block' : 'none';
-          if (showStack) {
-            const list = document.getElementById('customStackList');
-            const stack = sec.customStack || [];
-            if (stack.length === 0) {
-              list.innerHTML = `<p class="text-[10px] text-slate-400">Standart düzen aktif. Özgün kapak/çekmece sıralaması için yukarıdan katman ekleyin.</p>`;
-            } else {
-              const kindLabels = { door: '🚪 Kapak', mirror: '🪞 Ayna', drawer: '🗄️ Çekmece', glass: '🪟 Cam', open: '📖 Açık' };
-              list.innerHTML = stack.map((l, li) => `
-                <div class="flex items-center justify-between bg-slate-800/80 px-2 py-1.5 rounded-lg text-[11px]">
-                  <span class="font-bold text-slate-200">${li + 1}. ${kindLabels[l.kind]} (${l.hCm}cm)</span>
-                  <div class="flex items-center gap-1">
-                    <button onclick="resizeStackLayer(${li}, -10)" class="px-1.5 rounded bg-slate-700 hover:bg-slate-600">-</button>
-                    <button onclick="resizeStackLayer(${li}, 10)"  class="px-1.5 rounded bg-slate-700 hover:bg-slate-600">+</button>
-                    <button onclick="moveStackLayer(${li}, 1)"     class="px-1.5 rounded bg-slate-700 hover:bg-slate-600">▲</button>
-                    <button onclick="moveStackLayer(${li}, -1)"    class="px-1.5 rounded bg-slate-700 hover:bg-slate-600">▼</button>
-                    <button onclick="removeStackLayer(${li})"      class="px-1.5 rounded bg-rose-700/60 hover:bg-rose-600">✕</button>
-                  </div>
-                </div>`).reverse().join('');
-            }
-          }
-
-          const modGrid = document.getElementById('moduleCardsGrid');
-          if (isBase) {
-            modGrid.innerHTML = Object.entries(BASE_LAYOUT_TYPES)
-              .filter(([k, v]) => v.allowedCats.includes(cat))
-              .map(([k, v]) => `
-                <button onclick="selectModuleCard('baseType','${k}')" class="p-2.5 rounded-xl border text-left text-xs font-bold transition ${sec.baseType === k ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-slate-800 bg-[#1b202c] text-slate-300 hover:border-slate-600'}">
-                  ${moduleShort(k, cat, v)}
-                </button>`).join('');
-          } else {
-            modGrid.innerHTML = Object.entries(UPPER_LAYOUT_TYPES)
-              .filter(([k, v]) => v.allowedCats.includes(cat))
-              .map(([k, v]) => `
-                <button onclick="selectModuleCard('upperType','${k}')" class="p-2.5 rounded-xl border text-left text-xs font-bold transition ${sec.upperType === k ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-slate-800 bg-[#1b202c] text-slate-300 hover:border-slate-600'}">
-                  ${v.short}
-                </button>`).join('');
-          }
-        }
-      }
-
-      document.getElementById('colorGrid').innerHTML = Object.entries(SURFACE_TEXTURES).map(([k, v]) => {
-        const bg = v.type === 'wood' ? v.base : v.hex;
-        return `
-          <button onclick="setColor('${k}')" class="p-2 rounded-xl border text-center transition ${state.textureKey === k ? 'border-amber-400 bg-amber-400/10' : 'border-slate-800 bg-[#1b202c]'}">
-            <span class="w-6 h-6 rounded-full mx-auto block mb-1 border border-slate-500" style="background:${bg}"></span>
-            <span class="text-[10px] font-semibold block truncate">${v.name}</span>
-          </button>`;
-      }).join('');
-
-      document.getElementById('profileGrid').innerHTML = Object.entries(DOOR_PROFILES).map(([k, v]) => `
-        <button onclick="selectProfileCard('${k}')" class="p-2 rounded-lg border text-xs font-bold text-left ${state.doorProfile === k ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-slate-800 bg-[#1b202c] text-slate-300'}">${v.name}</button>`).join('');
-
-      document.getElementById('materialGrid').innerHTML = Object.entries(DOOR_MATERIALS).map(([k, v]) => `
-        <button onclick="selectMaterialCard('${k}')" class="p-2 rounded-lg border text-xs font-bold text-left ${state.doorMaterial === k ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-slate-800 bg-[#1b202c] text-slate-300'}">${v.name}</button>`).join('');
-
-      document.getElementById('handleGrid').innerHTML = Object.entries(HANDLE_SYSTEMS).map(([k, v]) => `
-        <button onclick="state.handleType='${k}'; updateAll()" class="p-2 rounded-lg border text-xs font-bold text-left ${state.handleType === k ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-slate-800 bg-[#1b202c] text-slate-300'}">
-          ${v.name}<span class="block text-[9px] text-slate-400 font-normal">${v.group}</span>
-        </button>`).join('');
-
-      document.getElementById('slideGrid').innerHTML = Object.entries(DRAWER_SLIDE_SYSTEMS).map(([k, v]) => `
-        <button onclick="state.drawerSlide='${k}'; updateAll()" class="p-2 rounded-lg border text-xs font-bold text-left ${state.drawerSlide === k ? 'border-amber-400 bg-amber-400/15 text-amber-300' : 'border-slate-800 bg-[#1b202c] text-slate-300'}">
-          ${v.name}<span class="block text-[10px] text-emerald-400">${v.price} ₺</span>
-        </button>`).join('');
-
-      ['plinth', 'legs', 'floating'].forEach(m => {
-        document.getElementById('mnt-' + m).className = `py-1.5 rounded-lg text-xs font-bold ${state.mountType === m ? activeCls : idleCls}`;
-      });
-      document.getElementById('plinthDrawerRow').classList.toggle('hidden', state.mountType === 'floating');
-      document.getElementById('plinthDrawerChk').checked = state.plinthDrawers;
-
-      ['straight', 'l-left', 'l-right', 'u-shape'].forEach(s => {
-        document.getElementById('shp-' + s).className = `py-1.5 rounded-lg text-[11px] font-bold ${state.wallShape === s ? activeCls : idleCls}`;
-      });
-      document.getElementById('lReturnLeftBox').classList.toggle('hidden', !hasLeftWing());
-      document.getElementById('lReturnRightBox').classList.toggle('hidden', !hasRightWing());
-
-      document.getElementById('sw-left').className  = `py-1.5 rounded-lg text-xs font-bold ${(state.showLeftWall || hasLeftWing()) ? activeCls : idleCls}`;
-      document.getElementById('sw-right').className = `py-1.5 rounded-lg text-xs font-bold ${(state.showRightWall || hasRightWing()) ? activeCls : idleCls}`;
-
-      ['none', 'left', 'right'].forEach(s => {
-        document.getElementById('slp-' + s).className = `py-1.5 rounded-lg text-xs font-bold ${state.slopeType === s ? activeCls : idleCls}`;
-      });
-      document.getElementById('slopeLowBox').classList.toggle('hidden', state.slopeType === 'none');
-
-      const colList = document.getElementById('columnsList');
-      if (state.columns.length === 0) {
-        colList.innerHTML = `<p class="text-xs text-slate-400">Henüz kolon veya üst kiriş yok.</p>`;
-      } else {
-        colList.innerHTML = state.columns.map((c, ci) => {
-          if (c.type === 'beam') {
-            return `
-              <div class="bg-slate-800/70 p-2.5 rounded-lg space-y-2 border border-sky-700/60">
-                <div class="flex justify-between items-center text-xs font-bold">
-                  <span class="text-sky-300">▬ Yatay Kiriş #${ci + 1}</span>
-                  <button onclick="removeColumn(${ci})" class="text-rose-400 hover:text-rose-300 text-[11px]">Sil</button>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div><div class="flex justify-between text-[10px] text-slate-400"><span>Alt Yükseklik</span><span id="col-y-${ci}">${c.yCm} cm</span></div>
-                  <input type="range" min="140" max="240" step="5" value="${c.yCm}" oninput="updateColumn(${ci}, 'yCm', +this.value)" class="w-full accent-sky-400"></div>
-                  <div><div class="flex justify-between text-[10px] text-slate-400"><span>Kalınlık</span><span id="col-h-${ci}">${c.hCm} cm</span></div>
-                  <input type="range" min="15" max="60" step="5" value="${c.hCm}" oninput="updateColumn(${ci}, 'hCm', +this.value)" class="w-full accent-sky-400"></div>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div><div class="flex justify-between text-[10px] text-slate-400"><span>Uzunluk</span><span id="col-w-${ci}">${c.wCm} cm</span></div>
-                  <input type="range" min="60" max="450" step="10" value="${c.wCm}" oninput="updateColumn(${ci}, 'wCm', +this.value)" class="w-full accent-sky-400"></div>
-                  <div><div class="flex justify-between text-[10px] text-slate-400"><span>Öne Çıkıntı</span><span id="col-d-${ci}">${c.dCm} cm</span></div>
-                  <input type="range" min="15" max="70" step="5" value="${c.dCm}" oninput="updateColumn(${ci}, 'dCm', +this.value)" class="w-full accent-sky-400"></div>
-                </div>
-                <div><div class="flex justify-between text-[10px] text-slate-400"><span>Konum (Sol/Sağ)</span><span id="col-x-${ci}">${c.xCm} cm</span></div>
-                <input type="range" min="-200" max="200" step="5" value="${c.xCm}" oninput="updateColumn(${ci}, 'xCm', +this.value)" class="w-full accent-sky-400"></div>
-              </div>`;
-          }
-          return `
-            <div class="bg-slate-800/70 p-2.5 rounded-lg space-y-2 border border-slate-700">
-              <div class="flex justify-between items-center text-xs font-bold">
-                <span class="text-emerald-300">▮ Dikey Kolon #${ci + 1}</span>
-                <button onclick="removeColumn(${ci})" class="text-rose-400 hover:text-rose-300 text-[11px]">Sil</button>
-              </div>
-              <div><div class="flex justify-between text-[10px] text-slate-400"><span>Konum (Sol/Sağ)</span><span id="col-x-${ci}">${c.xCm} cm</span></div>
-              <input type="range" min="-220" max="220" step="5" value="${c.xCm}" oninput="updateColumn(${ci}, 'xCm', +this.value)" class="w-full accent-amber-400"></div>
-              <div class="grid grid-cols-2 gap-2">
-                <div><div class="flex justify-between text-[10px] text-slate-400"><span>Genişlik</span><span id="col-w-${ci}">${c.wCm} cm</span></div>
-                <input type="range" min="15" max="80" step="5" value="${c.wCm}" oninput="updateColumn(${ci}, 'wCm', +this.value)" class="w-full accent-amber-400"></div>
-                <div><div class="flex justify-between text-[10px] text-slate-400"><span>Öne Çıkıntı</span><span id="col-d-${ci}">${c.dCm} cm</span></div>
-                <input type="range" min="15" max="75" step="5" value="${c.dCm}" oninput="updateColumn(${ci}, 'dCm', +this.value)" class="w-full accent-amber-400"></div>
-              </div>
-            </div>`;
-        }).join('');
-      }
-
-      updateOpenButtonsUI();
-    }
-
-    function setPanelTab(tab) {
-      state.activePanelTab = tab;
-      ['module', 'style', 'hardware', 'room'].forEach(t => {
-        document.getElementById('ppanel-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('ptab-' + t).className = (t === tab) ? 'py-3 border-b-2 border-amber-400 text-amber-400' : 'py-3 text-slate-400 hover:text-white';
-      });
-    }
-
-    function selectCategory(cat) {
-      state.category = cat;
-      const p = CATEGORY_PRESETS[cat];
-      state.width = p.w; state.height = p.h; state.depth = p.d; state.upperDepth = p.upperD;
-      state.mountType = p.mount;
-      state.sectionsData = JSON.parse(JSON.stringify(p.sections));
-      state.returnSectionsLeft = [];
-      state.returnSectionsRight = [];
-      state.openTargets = {};
-      state.selectedTarget = null;
-      document.getElementById('widthInput').value = p.w;
-      document.getElementById('heightInput').value = p.h;
-      document.getElementById('depthInput').value = p.d;
-      updateAll();
-      resetCameraView('angle');
-    }
-
-    function selectTarget(wall, idx, zone) { state.selectedTarget = { wall, idx, zone }; setPanelTab('module'); updateAll(); }
-    function deselectSection() { if (!state.selectedTarget) return; state.selectedTarget = null; updateAll(); }
-    function setZone(zone) { if (state.selectedTarget) { state.selectedTarget.zone = zone; updateAll(); } }
-
-    function setDoorMode(m) {
-      const st = state.selectedTarget;
-      if (!st) return;
-      const cObj = getSelectedCornerObj();
-      if (cObj) {
-        if (st.zone === 'base') cObj.baseDoorMode = m;
-        else cObj.upperDoorMode = m;
-      } else {
-        const sec = getSelectedSecObj();
-        if (sec) sec.doorMode = m;
-      }
-      updateAll();
-    }
-
-    function setDoorSystem(sys) {
-      const st = state.selectedTarget, sec = getSelectedSecObj();
-      if (!st || !sec) return;
-      if (st.zone === 'upper') sec.upperDoorSystem = sys;
-      else sec.doorSystem = sys;
-      updateAll();
-    }
-
-    function applyAlternatePreset() {
-      const sec = getSelectedSecObj();
-      if (!sec) return;
-      sec.customStack = [
-        { kind: 'door', hCm: 65, shelves: 1 },
-        { kind: 'drawer', hCm: 22, shelves: 0 },
-        { kind: 'door', hCm: 65, shelves: 1 },
-        { kind: 'drawer', hCm: 22, shelves: 0 },
-        { kind: 'door', hCm: 40, shelves: 0 }
-      ];
-      updateAll();
-    }
-    function addStackLayer(kind) {
-      const sec = getSelectedSecObj();
-      if (!sec) return;
-      if (!sec.customStack) sec.customStack = [];
-      sec.customStack.push({ kind, hCm: kind === 'drawer' ? 22 : 55, shelves: kind === 'drawer' ? 0 : 1 });
-      updateAll();
-    }
-    function removeStackLayer(i) { const sec = getSelectedSecObj(); if (sec?.customStack) { sec.customStack.splice(i, 1); updateAll(); } }
-    function resizeStackLayer(i, d) { const sec = getSelectedSecObj(); if (sec?.customStack?.[i]) { sec.customStack[i].hCm = Math.max(15, Math.min(120, sec.customStack[i].hCm + d)); updateAll(); } }
-    function moveStackLayer(i, dir) {
-      const sec = getSelectedSecObj();
-      if (!sec?.customStack) return;
-      const t = i + dir;
-      if (t < 0 || t >= sec.customStack.length) return;
-      [sec.customStack[i], sec.customStack[t]] = [sec.customStack[t], sec.customStack[i]];
-      updateAll();
-    }
-    function clearCustomStack() { const sec = getSelectedSecObj(); if (sec) { delete sec.customStack; updateAll(); } }
-
-    function setMount(m) { state.mountType = m; updateAll(); }
-    function setColor(k) { state.textureKey = k; updateAll(); }
-    function togglePlinthDrawers(val) { state.plinthDrawers = val; updateAll(); }
-    function setWallShape(shape) { state.wallShape = shape; state.selectedTarget = null; updateAll(); resetCameraView('angle'); }
-    function setSlope(type) { state.slopeType = type; updateAll(); }
-
-    function toggleSideWall(side) {
-      if (side === 'left') state.showLeftWall = !state.showLeftWall;
-      else state.showRightWall = !state.showRightWall;
-      updateAll();
-    }
-
-    function addColumn(type) {
-      if (type === 'beam') state.columns.push({ type: 'beam', xCm: 0, wCm: Math.max(180, state.width), yCm: 195, hCm: 35, dCm: 35 });
-      else state.columns.push({ type: 'vertical', xCm: 0, wCm: 35, dCm: 35 });
-      updateAll();
-    }
-    function removeColumn(i) { state.columns.splice(i, 1); updateAll(); }
-    function updateColumn(i, field, val) {
-      state.columns[i][field] = val;
-      const map = { xCm: 'x', wCm: 'w', dCm: 'd', yCm: 'y', hCm: 'h' };
-      const el = document.getElementById(`col-${map[field]}-${i}`);
-      if (el) el.textContent = val + ' cm';
-      rebuild3DCabinet();
-      calculateLivePrice();
-    }
-
-    function selectModuleCard(field, key) {
-      const sec = getSelectedSecObj();
-      if (!sec) return;
-      sec[field] = key;
-      if (field === 'baseType') {
-        sec.doorMode = BASE_LAYOUT_TYPES[key].defaultMode || 'door';
-        if (BASE_LAYOUT_TYPES[key].noDrawers) sec.drawers = 0;
-        else if ((key === 'base_drawers' || key === 'tall_tier_drawer') && (!sec.drawers || sec.drawers < 1)) sec.drawers = 2;
-        delete sec.customH; delete sec.customStack;
-      }
-      updateAll();
-    }
-
-    function selectProfileCard(profKey) {
-      state.doorProfile = profKey;
-      if (DOOR_PROFILES[profKey].requiresCnc && !DOOR_MATERIALS[state.doorMaterial].allowCncProfile) {
-        state.doorMaterial = 'lake';
-        document.getElementById('cncLockNotice').textContent = 'ℹ️ İşlemeli kapak için malzeme otomatik İpek Mat Lake seçildi.';
-      } else document.getElementById('cncLockNotice').textContent = '';
-      updateAll();
-    }
-
-    function selectMaterialCard(matKey) {
-      state.doorMaterial = matKey;
-      if (!DOOR_MATERIALS[matKey].allowCncProfile && DOOR_PROFILES[state.doorProfile].requiresCnc) {
-        state.doorProfile = 'duz';
-        document.getElementById('cncLockNotice').textContent = 'ℹ️ Düz plaka malzemesi için kapak modeli Düz yapıldı.';
-      } else document.getElementById('cncLockNotice').textContent = '';
-      updateAll();
-    }
-
-    function moveSection(dir) {
-      const st = state.selectedTarget;
-      if (!st || st.wall !== 'main') return;
-      const target = st.idx + dir;
-      if (target < 0 || target >= state.sectionsData.length) return;
-      [state.sectionsData[st.idx], state.sectionsData[target]] = [state.sectionsData[target], state.sectionsData[st.idx]];
-      st.idx = target;
-      updateAll();
-    }
-
-    function changeTotalSections(delta) {
-      const len = state.sectionsData.length;
-      const idx = (state.selectedTarget?.wall === 'main') ? state.selectedTarget.idx : len - 1;
-      if (delta < 0) {
-        if (len <= 1) return;
-        state.sectionsData.splice(idx, 1);
-        state.selectedTarget = { wall: 'main', idx: Math.min(idx, state.sectionsData.length - 1), zone: 'base' };
-      } else {
-        if (len >= 8) return;
-        const hasUp = CATEGORY_PRESETS[state.category].hasUpperZone;
-        const defBase = state.category === 'kitchen' ? 'base_doors' : 'tall_pantry';
-        state.sectionsData.splice(idx + 1, 0, {
-          baseType: defBase, baseShelves: 3, drawers: 0, doorMode: 'door', doorSystem: 'hinged',
-          upperType: hasUp ? 'upper_doors' : 'upper_none', upperShelves: hasUp ? 2 : 0, upperDoorSystem: 'hinged'
-        });
-        state.selectedTarget = { wall: 'main', idx: idx + 1, zone: 'base' };
-      }
-      updateAll();
-    }
-
-    function updateActiveSection(field, delta) {
-      const st = state.selectedTarget;
-      if (!st) return;
-      const cObj = getSelectedCornerObj();
-      if (cObj) {
-        if (field === 'shelves') {
-          if (st.zone === 'upper') cObj.upperShelves = Math.min(5, Math.max(0, cObj.upperShelves + delta));
-          else cObj.baseShelves = Math.min(5, Math.max(0, cObj.baseShelves + delta));
-        }
-        updateAll();
-        return;
-      }
-      const sec = getSelectedSecObj();
-      if (!sec) return;
-      if (field === 'shelves') {
-        if (st.zone === 'upper') sec.upperShelves = Math.min(5, Math.max(0, sec.upperShelves + delta));
-        else sec.baseShelves = Math.min(7, Math.max(0, sec.baseShelves + delta));
-      }
-      if (field === 'drawers') {
-        const minDr = (sec.baseType === 'base_drawers' || sec.baseType === 'tall_tier_drawer') ? 1 : 0;
-        sec.drawers = Math.min(5, Math.max(minDr, (sec.drawers || 0) + delta));
-      }
-      updateAll();
-    }
-
-    function resetSectionDimensions() {
-      const sec = getSelectedSecObj();
-      if (!sec) return;
-      delete sec.customW; delete sec.customH;
-      updateAll();
-    }
-
-    function toggleSelectedDoor() {
-      const st = state.selectedTarget;
-      if (!st) return;
-      const key = makeTargetKey(st.wall, st.idx, st.zone);
-      state.openTargets[key] = !state.openTargets[key];
-      updateOpenButtonsUI();
-    }
-
-    function toggleDoorsAnim() {
-      if (state.selectedTarget) {
-        toggleSelectedDoor();
-        return;
-      }
-      const anyOpen = Object.values(state.openTargets).some(Boolean);
-      const keys = getAllAnimatedTargetKeys();
-      state.openTargets = {};
-      if (!anyOpen) keys.forEach(k => { state.openTargets[k] = true; });
-      updateOpenButtonsUI();
-    }
-
-    function toggleShowDoors() {
-      state.showDoors = !state.showDoors;
-      const btn = document.getElementById('btnShowDoors');
-      if (state.showDoors) {
-        btn.textContent = '👁️ Kapaklar: Var';
-        btn.className = 'bg-[#1b202c]/90 hover:bg-slate-700 backdrop-blur border border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg';
-      } else {
-        btn.textContent = '👁️ Kapaklar: Yok';
-        btn.className = 'bg-rose-500 text-white hover:bg-rose-400 backdrop-blur border border-rose-400 px-3 py-1.5 rounded-xl text-xs font-bold transition shadow-lg';
-      }
-      rebuild3DCabinet();
-    }
-
-    function toggleXray() {
-      state.xrayMode = !state.xrayMode;
-      document.getElementById('btnXray').classList.toggle('bg-indigo-600', state.xrayMode);
-      updateSharedMaterials();
-    }
-
-    function toggleHuman() {
-      state.showHuman = !state.showHuman;
-      document.getElementById('btnHuman').classList.toggle('bg-amber-400', state.showHuman);
-      document.getElementById('btnHuman').classList.toggle('text-slate-950', state.showHuman);
-      if (humanGroup) humanGroup.visible = state.showHuman;
-    }
-
-    function sendWhatsApp() {
-      const p = CATEGORY_PRESETS[state.category];
-      const actualW = getSectionWidthsCm().reduce((a, b) => a + b, 0);
-      const price = calculateLivePrice().toLocaleString('tr-TR') + ' ₺';
-      const shapeMap = {
-        straight: 'Düz',
-        'l-left': `Sol L (+${state.returnWidthLeft}cm)`,
-        'l-right': `Sağ L (+${state.returnWidthRight}cm)`,
-        'u-shape': `U Tipi (Sol ${state.returnWidthLeft}cm + Sağ ${state.returnWidthRight}cm)`
-      };
-      const text = [
-        'Merhaba, 3D Stüdyo üzerinden mobilya tasarımımı hazırladım:',
-        `• Kategori: ${p.title} (${shapeMap[state.wallShape]})`,
-        `• Ölçüler: ${actualW} x ${state.height} x ${state.depth} cm`,
-        `• Renk: ${SURFACE_TEXTURES[state.textureKey].name}`,
-        `• Kapak: ${DOOR_MATERIALS[state.doorMaterial].name} (${DOOR_PROFILES[state.doorProfile].name})`,
-        `• Kulp: ${HANDLE_SYSTEMS[state.handleType].name}`,
-        state.plinthDrawers ? '• Ekstra: Baza/Ayak Altı Gizli Çekmeceler Dahil' : '',
-        `• Tahmini Fiyat: ${price}`
-      ].filter(Boolean).join('\n');
-      window.open(`https://wa.me/905000000000?text=${encodeURIComponent(text)}`, '_blank');
-    }
-
-    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') deselectSection(); });
-
-    document.getElementById('secCustomWInput').addEventListener('input', e => { const s = getSelectedSecObj(); if (s) { s.customW = +e.target.value; updateAll(); } });
-    document.getElementById('secCustomHInput').addEventListener('input', e => { const s = getSelectedSecObj(); if (s) { s.customH = +e.target.value; updateAll(); } });
-    document.getElementById('widthInput').addEventListener('input', e => { state.width = +e.target.value; updateAll(); });
-    document.getElementById('heightInput').addEventListener('input', e => { state.height = +e.target.value; updateAll(); });
-    document.getElementById('depthInput').addEventListener('input', e => { state.depth = +e.target.value; updateAll(); });
-    document.getElementById('returnWLeftInput').addEventListener('input', e => { state.returnWidthLeft = +e.target.value; updateAll(); });
-    document.getElementById('returnWRightInput').addEventListener('input', e => { state.returnWidthRight = +e.target.value; updateAll(); });
-    document.getElementById('slopeLowInput').addEventListener('input', e => { state.slopeLowCm = +e.target.value; updateAll(); });
-
-    function updateAll() {
-      const actualW = getSectionWidthsCm().reduce((a, b) => a + b, 0);
-
-      document.querySelectorAll('.cat-btn').forEach(b => {
-        b.className = 'cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap bg-slate-800/70 text-slate-300 hover:bg-slate-700';
-      });
-      const activeCatBtn = document.getElementById('tab-' + state.category);
-      if (activeCatBtn) activeCatBtn.className = 'cat-btn px-3 py-1.5 rounded-lg text-xs font-bold transition whitespace-nowrap bg-amber-400 text-slate-950';
-
-      document.getElementById('widthVal').textContent = actualW + ' cm';
-      document.getElementById('heightVal').textContent = state.height + ' cm';
-      document.getElementById('depthVal').textContent = state.depth + ' cm';
-      document.getElementById('returnWLeftVal').textContent = state.returnWidthLeft + ' cm';
-      document.getElementById('returnWRightVal').textContent = state.returnWidthRight + ' cm';
-      document.getElementById('slopeLowVal').textContent = state.slopeLowCm + ' cm';
-
-      const warn = document.getElementById('widthOverflowWarn');
-      if (Math.abs(actualW - state.width) > 3) {
-        warn.textContent = `⚠️ Sabit/özel modüller nedeniyle net toplam ${actualW} cm oldu.`;
-        warn.classList.remove('hidden');
-      } else warn.classList.add('hidden');
-
-      renderInspector();
-      rebuild3DCabinet();
-      calculateLivePrice();
-    }
-
-    init3DScene();
-    updateAll();
-    resetCameraView('angle');
-  </script>
+  <script src="ui.js"></script>
 </body>
 </html>
