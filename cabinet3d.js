@@ -167,13 +167,10 @@ function rebuild3DCabinet() {
 
   const secWidthsCm = getSectionWidthsCm();
   const totalW = secWidthsCm.reduce((a, b) => a + b, 0) / 100;
-  const D = state.depth / 100;
-  const UD = state.upperDepth / 100;
-  const T = WORKSHOP_RULES.mdfThickness / 1000;
-  const gap = WORKSHOP_RULES.doorGap / 1000;
-  const plinthH = getPlinthCm() / 100;
-  const fullH = state.height / 100;
-  const backZ = -0.34;
+  const D = state.depth / 100, UD = state.upperDepth / 100;
+  const T = WORKSHOP_RULES.mdfThickness / 1000, gap = WORKSHOP_RULES.doorGap / 1000;
+  const plinthH = getPlinthCm() / 100, fullH = state.height / 100, backZ = -0.34;
+  const useGlobalSlide = state.globalSlidingDoors >= 2 && state.slopeType === 'none';
 
   updateRoomArchitecture(totalW, D, backZ);
 
@@ -184,41 +181,46 @@ function rebuild3DCabinet() {
     const fit = baseFits[idx], upFit = upFits[idx];
     const w = fit.widthCm / 100, centerX = fit.centerXCm / 100;
     const fD = fit.depthCm / 100, fBackZ = backZ + fit.backOffsetCm / 100;
-    const dSys = sec.doorSystem || 'hinged';
-    const dStyle = sec.doorMode || 'door';
+    const dSys = sec.doorSystem || 'hinged', dStyle = sec.doorMode || 'door';
     const baseKey = makeTargetKey('main', idx, 'base');
+    const vZone = sec.vDivZone || 'bottom';
 
     const secTotalH = getSectionHeightCm(sec, idx) / 100;
     const bInfo = BASE_LAYOUT_TYPES[sec.baseType] || {};
     const isTall = !!bInfo.isTall, isLow = !!bInfo.isLow;
-    const isSelBase = isTargetSelected('main', idx, 'base');
-    const isSelUpper = isTargetSelected('main', idx, 'upper');
+    const isSelBase = isTargetSelected('main', idx, 'base'), isSelUpper = isTargetSelected('main', idx, 'upper');
 
     const baseH = sec.customH ? Math.max(0.35, secTotalH - plinthH) : 0.74;
-    const splashH = 0.58;
-    const kitchenUpperY = plinthH + 0.74 + splashH;
+    const splashH = 0.58, kitchenUpperY = plinthH + 0.74 + splashH;
     const beamLimM = getBeamLimitCm(fit.nomLeft, fit.nomRight) / 100;
     const upperH = Math.min(secTotalH, beamLimM) - kitchenUpperY;
 
     if (!fit.skip) {
       const isDesk = (sec.baseType === 'low_desk' || sec.baseType === 'tall_desk_unit');
+      const isBunk = ['bunk_double', 'bunk_desk', 'bunk_l_desk', 'single_bed'].includes(sec.baseType);
       const isAppliance = (sec.baseType === 'base_dishwasher' || sec.baseType === 'base_washer');
-      if (!isDesk) {
+
+      if (!isDesk && !isBunk) {
         buildPlinthOrLegs(cabinetRoot, w, plinthH, fD, centerX, fBackZ, !isAppliance && sec.baseType !== 'tall_laundry_tower', baseKey);
       }
 
-      if (sec.customStack && sec.customStack.length > 0 && isTall) {
+      if (sec.customStack && sec.customStack.length > 0 && isTall && !isBunk) {
         const y0 = plinthH, h = Math.max(0.4, secTotalH - plinthH);
         buildCarcassBox(cabinetRoot, w, h, fD, centerX, y0, fBackZ, T, 'main', idx, 'base');
-        renderCustomStackLayers(cabinetRoot, sec.customStack, w, h, fD, centerX, y0, fBackZ, T, gap, dSys, baseKey);
+        renderCustomStackLayers(cabinetRoot, sec.customStack, w, h, fD, centerX, y0, fBackZ, T, gap, dSys, baseKey, useGlobalSlide);
         if (isSelBase) addSelectionOutline(cabinetRoot, w, h, fD, centerX, y0 + h / 2, fBackZ + fD / 2);
       }
       else if (isTall) {
         const isDeskUnit = (sec.baseType === 'tall_desk_unit');
         const y0 = isDeskUnit ? 0 : plinthH;
         const h = isDeskUnit ? secTotalH : Math.max(0.4, secTotalH - plinthH);
+        const isRecessed = useGlobalSlide || (dSys === 'sliding');
 
-        if (isDeskUnit) {
+        if (isBunk) {
+          buildBunkBedSection(cabinetRoot, sec, idx, w, secTotalH, fD, centerX, fBackZ, T, gap, baseKey);
+          if (isSelBase) addSelectionOutline(cabinetRoot, w, secTotalH, Math.max(0.85, fD), centerX, secTotalH / 2, fBackZ + Math.max(0.85, fD) / 2);
+        }
+        else if (isDeskUnit) {
           addBox(cabinetRoot, T, h, fD, centerX - w / 2 + T / 2, h / 2, fBackZ + fD / 2, mats.carcass);
           addBox(cabinetRoot, T, h, fD, centerX + w / 2 - T / 2, h / 2, fBackZ + fD / 2, mats.carcass);
           addBox(cabinetRoot, w - 2 * T, T, fD, centerX, h - T / 2, fBackZ + fD / 2, mats.carcass);
@@ -227,13 +229,14 @@ function rebuild3DCabinet() {
 
           const deskY = 0.75, hutchY = deskY + 0.58, hutchH = Math.max(0.25, h - hutchY);
           addBox(cabinetRoot, w - 2 * T, 0.028, fD + 0.04, centerX, deskY, fBackZ + (fD + 0.04) / 2, mats.countertop);
-          addDrawerStack(cabinetRoot, w, 0.14, fD, centerX, deskY - 0.155, fBackZ, 1, T, gap, baseKey);
+          addDrawerStack(cabinetRoot, w, 0.14, fD, centerX, deskY - 0.155, fBackZ, 1, T, gap, baseKey, false);
           if (h > hutchY + 0.25) {
             const hD = Math.max(0.18, fD - 0.08);
             addBox(cabinetRoot, w - 2 * T, T, hD, centerX, hutchY, fBackZ + hD / 2, mats.shelf);
             addShelves(cabinetRoot, w, hutchH, hD, centerX, hutchY, fBackZ, Math.max(1, sec.baseShelves), T);
-            if (dStyle !== 'open') addCabinetDoors(cabinetRoot, w, hutchH, centerX, hutchY, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
+            if (!useGlobalSlide && dStyle !== 'open') addCabinetDoors(cabinetRoot, w, hutchH, centerX, hutchY, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
           }
+          if (isSelBase) addSelectionOutline(cabinetRoot, w, h, fD, centerX, y0 + h / 2, fBackZ + fD / 2);
         }
         else if (sec.baseType === 'tall_laundry_tower') {
           buildCarcassBox(cabinetRoot, w, h, fD, centerX, y0, fBackZ, T, 'main', idx, 'base');
@@ -241,14 +244,13 @@ function rebuild3DCabinet() {
           buildLaundryMachineMesh(cabinetRoot, mW, mH, mD, centerX, y0 + T + mH / 2, fBackZ + mD / 2 + 0.015, true);
           const divY = y0 + T + mH + 0.018;
           addBox(cabinetRoot, w - 2 * T, 0.026, fD - 0.01, centerX, divY, fBackZ + (fD - 0.01) / 2, mats.countertop);
-          if (divY + mH < y0 + h - 0.05) {
-            buildLaundryMachineMesh(cabinetRoot, mW, mH, mD, centerX, divY + 0.013 + mH / 2, fBackZ + mD / 2 + 0.015, false);
-          }
+          if (divY + mH < y0 + h - 0.05) buildLaundryMachineMesh(cabinetRoot, mW, mH, mD, centerX, divY + 0.013 + mH / 2, fBackZ + mD / 2 + 0.015, false);
           const topStart = divY + 0.013 + mH + 0.015, topCabH = (y0 + h) - topStart;
           if (topCabH > 0.22) {
             addBox(cabinetRoot, w - 2 * T, T, fD - 0.02, centerX, topStart, fBackZ + (fD - 0.02) / 2, mats.shelf);
-            addCabinetDoors(cabinetRoot, w, topCabH, centerX, topStart, fBackZ + fD, 'door', gap, dSys, null, baseKey);
+            if (!useGlobalSlide) addCabinetDoors(cabinetRoot, w, topCabH, centerX, topStart, fBackZ + fD, 'door', gap, dSys, null, baseKey);
           }
+          if (isSelBase) addSelectionOutline(cabinetRoot, w, h, fD, centerX, y0 + h / 2, fBackZ + fD / 2);
         }
         else {
           buildCarcassBox(cabinetRoot, w, h, fD, centerX, y0, fBackZ, T, 'main', idx, 'base');
@@ -257,50 +259,52 @@ function rebuild3DCabinet() {
             const topCabH = Math.max(0, h - 1.78), fridgeH = h - topCabH;
             addBox(cabinetRoot, w - 0.04, fridgeH - 0.02, fD - 0.02, centerX, y0 + fridgeH / 2, fBackZ + fD / 2, mats.applianceSteel);
             addBox(cabinetRoot, w - 0.03, 0.008, 0.01, centerX, y0 + fridgeH * 0.38, fBackZ + fD - 0.005, mats.darkMetal);
-            if (topCabH > 0.2) addCabinetDoors(cabinetRoot, w, topCabH, centerX, y0 + fridgeH, fBackZ + fD, 'door', gap, dSys, null, baseKey);
+            if (!useGlobalSlide && topCabH > 0.2) addCabinetDoors(cabinetRoot, w, topCabH, centerX, y0 + fridgeH, fBackZ + fD, 'door', gap, dSys, null, baseKey);
           }
           else if (sec.baseType === 'tall_oven_tower') {
             const lowH = 0.72, ovenH = 0.59, microH = 0.38, topH = Math.max(0, h - lowH - ovenH - microH);
-            addDrawerStack(cabinetRoot, w, lowH, fD, centerX, y0, fBackZ, 2, T, gap, baseKey);
+            addDrawerStack(cabinetRoot, w, lowH, fD, centerX, y0, fBackZ, 2, T, gap, baseKey, false);
             addBox(cabinetRoot, w - 0.04, ovenH - 0.02, fD - 0.04, centerX, y0 + lowH + ovenH / 2, fBackZ + fD / 2, mats.ovenGlass);
             addBox(cabinetRoot, w - 0.14, 0.018, 0.025, centerX, y0 + lowH + ovenH - 0.09, fBackZ + fD, mats.metal);
-            if (y0 + lowH + ovenH + microH <= y0 + h + 0.01) {
-              addBox(cabinetRoot, w - 0.04, microH - 0.02, fD - 0.04, centerX, y0 + lowH + ovenH + microH / 2, fBackZ + fD / 2, mats.ovenGlass);
-            }
-            if (topH > 0.18) addCabinetDoors(cabinetRoot, w, topH, centerX, y0 + lowH + ovenH + microH, fBackZ + fD, 'door', gap, dSys, null, baseKey);
+            if (y0 + lowH + ovenH + microH <= y0 + h + 0.01) addBox(cabinetRoot, w - 0.04, microH - 0.02, fD - 0.04, centerX, y0 + lowH + ovenH + microH / 2, fBackZ + fD / 2, mats.ovenGlass);
+            if (!useGlobalSlide && topH > 0.18) addCabinetDoors(cabinetRoot, w, topH, centerX, y0 + lowH + ovenH + microH, fBackZ + fD, 'door', gap, dSys, null, baseKey);
           }
           else if (sec.baseType === 'tall_tier_door' || sec.baseType === 'tall_tier_drawer') {
             const lowH = h * 0.38, topH = h - lowH;
             addBox(cabinetRoot, w - 2 * T, T, fD - 0.02, centerX, y0 + lowH, fBackZ + (fD - 0.02) / 2, mats.shelf);
             addShelves(cabinetRoot, w, topH, fD - 0.03, centerX, y0 + lowH, fBackZ, sec.baseShelves, T);
-            if (sec.baseType === 'tall_tier_drawer') addDrawerStack(cabinetRoot, w, lowH, fD, centerX, y0, fBackZ, effDrawers(sec), T, gap, baseKey);
-            else if (dStyle !== 'open') addCabinetDoors(cabinetRoot, w, lowH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
+            addVerticalDividers(cabinetRoot, w, topH, fD, centerX, y0 + lowH, fBackZ, sec.verticalDividers || 0, T, sec.baseShelves, vZone);
+            if (sec.baseType === 'tall_tier_drawer') addDrawerStack(cabinetRoot, w, lowH, fD, centerX, y0, fBackZ, effDrawers(sec), T, gap, baseKey, isRecessed);
+            else if (!useGlobalSlide && dStyle !== 'open') addCabinetDoors(cabinetRoot, w, lowH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
           }
           else {
             const nDr = effDrawers(sec), drH = 0.19, totDrH = Math.min(h * 0.65, nDr * drH);
-            if (nDr > 0) addDrawerStack(cabinetRoot, w, totDrH, fD, centerX, y0, fBackZ, nDr, T, gap, baseKey);
+            if (nDr > 0) addDrawerStack(cabinetRoot, w, totDrH, fD, centerX, y0, fBackZ, nDr, T, gap, baseKey, isRecessed);
             const remH = h - totDrH, remY = y0 + totDrH;
 
             if ((sec.baseType === 'tall_hang_draw' || sec.baseType === 'tall_long_dress') && fD >= 0.42) {
               addBox(cabinetRoot, w - 2 * T, T, fD - 0.03, centerX, y0 + h - 0.34, fBackZ + (fD - 0.03) / 2, mats.shelf);
               addHangingRod(cabinetRoot, w - 2 * T, centerX, y0 + h - 0.42, fBackZ + fD / 2);
+              addVerticalDividers(cabinetRoot, w, remH - 0.34, fD, centerX, remY, fBackZ, sec.verticalDividers || 0, T, 0, 'all');
             } else if (sec.baseType === 'tall_double_hang' && fD >= 0.42) {
               const midY = remY + remH / 2;
               addBox(cabinetRoot, w - 2 * T, T, fD - 0.03, centerX, midY, fBackZ + (fD - 0.03) / 2, mats.shelf);
               addHangingRod(cabinetRoot, w - 2 * T, centerX, y0 + h - 0.12, fBackZ + fD / 2);
               addHangingRod(cabinetRoot, w - 2 * T, centerX, midY - 0.08, fBackZ + fD / 2);
+              addVerticalDividers(cabinetRoot, w, remH, fD, centerX, remY, fBackZ, sec.verticalDividers || 0, T, 1, vZone);
             } else {
               addShelves(cabinetRoot, w, remH, fD - 0.03, centerX, remY, fBackZ, sec.baseShelves, T);
+              addVerticalDividers(cabinetRoot, w, remH, fD, centerX, remY, fBackZ, sec.verticalDividers || 0, T, sec.baseShelves, vZone);
             }
-            // Raylı kapak ise tam boy (çekmecelerin önünü de kapatacak şekilde) veya kalan boyda çiz
-            if (dStyle !== 'open') {
+
+            if (!useGlobalSlide && dStyle !== 'open') {
               const doorY = dSys === 'sliding' ? y0 : remY;
               const doorH = dSys === 'sliding' ? h : remH;
               addCabinetDoors(cabinetRoot, w, doorH, centerX, doorY, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
             }
           }
+          if (isSelBase) addSelectionOutline(cabinetRoot, w, h, fD, centerX, y0 + h / 2, fBackZ + fD / 2);
         }
-        if (isSelBase) addSelectionOutline(cabinetRoot, w, h, fD, centerX, y0 + h / 2, fBackZ + fD / 2);
       }
 
       else if (isLow) {
@@ -311,16 +315,17 @@ function rebuild3DCabinet() {
           addBox(cabinetRoot, T, actualH, fD, centerX - w / 2 + T / 2, actualH / 2, fBackZ + fD / 2, mats.carcass);
           addBox(cabinetRoot, T, actualH, fD, centerX + w / 2 - T / 2, actualH / 2, fBackZ + fD / 2, mats.carcass);
           addBox(cabinetRoot, w, 0.028, fD + 0.03, centerX, actualH, fBackZ + (fD + 0.03) / 2, mats.countertop);
-          addDrawerStack(cabinetRoot, w, 0.14, fD, centerX, actualH - 0.16, fBackZ, 1, T, gap, baseKey);
+          addDrawerStack(cabinetRoot, w, 0.14, fD, centerX, actualH - 0.16, fBackZ, 1, T, gap, baseKey, false);
           registerHitBox(cabinetRoot, w, actualH, fD, centerX, actualH / 2, fBackZ + fD / 2, 'main', idx, 'base');
         } else {
           buildCarcassBox(cabinetRoot, w, actualH, fD, centerX, y0, fBackZ, T, 'main', idx, 'base');
           addBox(cabinetRoot, w, 0.025, fD + 0.02, centerX, y0 + actualH + 0.012, fBackZ + (fD + 0.02) / 2, mats.countertop);
           const nDr = effDrawers(sec);
-          if (nDr > 0) addDrawerStack(cabinetRoot, w, actualH, fD, centerX, y0, fBackZ, nDr, T, gap, baseKey);
+          if (nDr > 0) addDrawerStack(cabinetRoot, w, actualH, fD, centerX, y0, fBackZ, nDr, T, gap, baseKey, false);
           else {
             addShelves(cabinetRoot, w, actualH, fD - 0.03, centerX, y0, fBackZ, sec.baseShelves, T);
-            if (dStyle !== 'open') addCabinetDoors(cabinetRoot, w, actualH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
+            addVerticalDividers(cabinetRoot, w, actualH, fD, centerX, y0, fBackZ, sec.verticalDividers || 0, T, sec.baseShelves, vZone);
+            if (!useGlobalSlide && dStyle !== 'open') addCabinetDoors(cabinetRoot, w, actualH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
           }
         }
         if (isSelBase) addSelectionOutline(cabinetRoot, w, actualH, fD, centerX, y0 + actualH / 2, fBackZ + fD / 2);
@@ -350,7 +355,7 @@ function rebuild3DCabinet() {
           if (sec.baseType === 'base_vanity') {
             buildCeramicVesselSink(cabinetRoot, centerX, y0 + baseH + 0.035, fBackZ + fD * 0.52);
             const nDr = effDrawers(sec);
-            if (nDr > 0) addDrawerStack(cabinetRoot, w, baseH, fD, centerX, y0, fBackZ, nDr, T, gap, baseKey);
+            if (nDr > 0) addDrawerStack(cabinetRoot, w, baseH, fD, centerX, y0, fBackZ, nDr, T, gap, baseKey, false);
             else if (dStyle !== 'open') addCabinetDoors(cabinetRoot, w, baseH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
           } else if (sec.baseType === 'base_oven') {
             addBox(cabinetRoot, w - 0.06, 0.01, fD - 0.12, centerX, y0 + baseH + 0.038, fBackZ + fD / 2, mats.ovenGlass);
@@ -361,9 +366,10 @@ function rebuild3DCabinet() {
             buildFaucetMesh(cabinetRoot, centerX, y0 + baseH + 0.04, fBackZ + 0.12, 0.24);
             if (dStyle !== 'open') addCabinetDoors(cabinetRoot, w, baseH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
           } else if (sec.baseType === 'base_drawers') {
-            addDrawerStack(cabinetRoot, w, baseH, fD, centerX, y0, fBackZ, effDrawers(sec), T, gap, baseKey);
+            addDrawerStack(cabinetRoot, w, baseH, fD, centerX, y0, fBackZ, effDrawers(sec), T, gap, baseKey, false);
           } else {
             addShelves(cabinetRoot, w, baseH, fD - 0.03, centerX, y0, fBackZ, sec.baseShelves, T);
+            addVerticalDividers(cabinetRoot, w, baseH, fD, centerX, y0, fBackZ, sec.verticalDividers || 0, T, sec.baseShelves, vZone);
             if (dStyle !== 'open') addCabinetDoors(cabinetRoot, w, baseH, centerX, y0, fBackZ + fD, dStyle, gap, dSys, null, baseKey);
           }
         }
@@ -376,7 +382,10 @@ function rebuild3DCabinet() {
     }
   });
 
-  // --- SOL VE/VEYA SAĞ L KÖŞE (U TİPİ DAHİL!) ---
+  if (useGlobalSlide) {
+    addGlobalSlidingDoors(cabinetRoot, totalW, Math.max(0.4, fullH - plinthH), plinthH, backZ + D, state.globalSlidingDoors, state.globalSlidingMirror);
+  }
+
   if (hasLeftWing())  buildCornerWing('left',  totalW, D, UD, T, gap, plinthH, fullH, backZ);
   if (hasRightWing()) buildCornerWing('right', totalW, D, UD, T, gap, plinthH, fullH, backZ);
 
@@ -385,18 +394,19 @@ function rebuild3DCabinet() {
   humanGroup.position.set(-totalW / 2 - lSpan - 0.52, 0, backZ + 0.4);
 }
 
-function renderCustomStackLayers(parent, layers, w, totH, D, cx, y0, backZ, T, gap, doorSystem, targetKey) {
+function renderCustomStackLayers(parent, layers, w, totH, D, cx, y0, backZ, T, gap, doorSystem, targetKey, skipDoors = false) {
   const sumCm = layers.reduce((a, b) => a + (b.hCm || 30), 0);
   let curY = y0;
   layers.forEach((layer, li) => {
     const lh = ((layer.hCm || 30) / Math.max(1, sumCm)) * totH;
     if (li > 0) addBox(parent, w - 2 * T, T, D - 0.02, cx, curY, backZ + (D - 0.02) / 2, mats.shelf);
     if (layer.kind === 'drawer') {
-      addDrawerStack(parent, w, lh, D, cx, curY, backZ, 1, T, gap, targetKey);
+      addDrawerStack(parent, w, lh, D, cx, curY, backZ, 1, T, gap, targetKey, skipDoors);
     } else {
       addShelves(parent, w, lh, D - 0.03, cx, curY, backZ, layer.shelves || 0, T);
-      if (layer.kind === 'door' || layer.kind === 'glass' || layer.kind === 'mirror') {
-        addCabinetDoors(parent, w, lh, cx, curY, backZ + D, layer.kind, gap, doorSystem, null, targetKey);
+      addVerticalDividers(parent, w, lh, D, cx, curY, backZ, layer.vDiv || 0, T, 0, 'all');
+      if (!skipDoors && (layer.kind === 'door' || layer.kind === 'glass' || layer.kind === 'mirror')) {
+        addCabinetDoors(parent, w, lh, cx, curY, backZ + D, layer.kind, gap, layer.doorSystem || doorSystem, null, targetKey);
       }
     }
     curY += lh;
@@ -449,7 +459,7 @@ function buildLaundryMachineMesh(parent, w, h, d, cx, cy, cz, isWasher) {
   parent.add(drumGlass, drumRing);
 }
 
-// ==================== [BÖLÜM 4: SOL & SAĞ L KÖŞE (U TİPİ DAHİL)] ====================
+// ==================== [BÖLÜM 4: SOL & SAĞ L KÖŞE (GERÇEK MODÜL GENİŞLİKLERİYLE)] ====================
 function createPentagonPlate(upSpan, UD, thickness, isLeft) {
   const shape = new THREE.Shape();
   if (isLeft) {
@@ -467,20 +477,15 @@ function buildCornerWing(side, totalW, D, UD, T, gap, plinthH, fullH, backZ) {
   const returnWallId = isLeft ? 'return-left' : 'return-right';
   const cd = isLeft ? state.cornerDataLeft : state.cornerDataRight;
   const retArr = isLeft ? state.returnSectionsLeft : state.returnSectionsRight;
+  const retWidthsCm = getReturnWidthsCm(side);
 
-  const cornerSpan = getCornerSpanCm(side) / 100;
-  const upSpan = getUpperCornerSpanCm(side) / 100;
-  const netReturn = getReturnNetCm(side) / 100;
-  const netUpperReturn = getUpperReturnNetCm(side) / 100;
-
+  const cornerSpan = getCornerSpanCm(side) / 100, upSpan = getUpperCornerSpanCm(side) / 100;
   const isKitchenStyle = ['kitchen', 'coffee', 'bathroom'].includes(state.category);
-  const baseH = 0.74, splashH = 0.58;
-  const upperH = Math.max(0.35, (fullH - plinthH) - baseH - splashH);
-  const upperY = plinthH + baseH + splashH;
-  const filler = 0.04;
+  const baseH = 0.74, splashH = 0.58, upperH = Math.max(0.35, (fullH - plinthH) - baseH - splashH), upperY = plinthH + baseH + splashH;
+  const filler = 0.04, cornerWallX = isLeft ? (-totalW / 2 - cornerSpan) : (totalW / 2 + cornerSpan), sign = isLeft ? 1 : -1;
 
-  const cornerWallX = isLeft ? (-totalW / 2 - cornerSpan) : (totalW / 2 + cornerSpan);
-  const sign = isLeft ? 1 : -1;
+  const h1 = cd.hingeFlip ? (isLeft ? 'left' : 'right') : (isLeft ? 'right' : 'left');
+  const h2 = cd.hingeFlip ? (isLeft ? 'right' : 'left') : (isLeft ? 'left' : 'right');
 
   // --- A) ALT KÖŞE DOLABI ---
   const cH = isKitchenStyle ? baseH : Math.max(0.4, fullH - plinthH);
@@ -502,14 +507,11 @@ function buildCornerWing(side, totalW, D, UD, T, gap, plinthH, fullH, backZ) {
   addBox(cabinetRoot, filler, cH, filler, cornerWallX + sign * (D + filler / 2), plinthH + cH / 2, backZ + D + filler / 2, mats.door);
 
   for (let rs = 1; rs <= (cd.baseShelves || 0); rs++) {
-    const ry = plinthH + (cH / ((cd.baseShelves || 0) + 1)) * rs;
-    addBox(cabinetRoot, arm1W - 0.04, T, D - 0.04, arm1CX, ry, backZ + D / 2, mats.shelf);
+    addBox(cabinetRoot, arm1W - 0.04, T, D - 0.04, arm1CX, plinthH + (cH / ((cd.baseShelves || 0) + 1)) * rs, backZ + D / 2, mats.shelf);
   }
 
   registerHitBox(cabinetRoot, cornerSpan, cH, cornerSpan, cornerWallX + sign * cornerSpan / 2, plinthH + cH / 2, backZ + cornerSpan / 2, cornerWallId, 0, 'base');
-  if (isTargetSelected(cornerWallId, 0, 'base')) {
-    addSelectionOutline(cabinetRoot, cornerSpan, cH, cornerSpan, cornerWallX + sign * cornerSpan / 2, plinthH + cH / 2, backZ + cornerSpan / 2);
-  }
+  if (isTargetSelected(cornerWallId, 0, 'base')) addSelectionOutline(cabinetRoot, cornerSpan, cH, cornerSpan, cornerWallX + sign * cornerSpan / 2, plinthH + cH / 2, backZ + cornerSpan / 2);
 
   if (isKitchenStyle) {
     addBox(cabinetRoot, arm1W, 0.035, D + 0.02, arm1CX, plinthH + baseH + 0.017, backZ + (D + 0.02) / 2, mats.countertop);
@@ -518,111 +520,175 @@ function buildCornerWing(side, totalW, D, UD, T, gap, plinthH, fullH, backZ) {
 
   if (cd.baseDoorMode !== 'open') {
     const leafW = Math.max(0.18, arm2D - filler);
-    addCabinetDoors(cabinetRoot, leafW, cH, cornerWallX + sign * (D + filler + leafW / 2), plinthH, backZ + D, cd.baseDoorMode, gap, 'hinged', isLeft ? 'right' : 'left', cBaseKey);
-
+    addCabinetDoors(cabinetRoot, leafW, cH, cornerWallX + sign * (D + filler + leafW / 2), plinthH, backZ + D, cd.baseDoorMode, gap, 'hinged', h1, cBaseKey);
     const door2Group = new THREE.Group();
     door2Group.position.set(cornerWallX + sign * D, 0, backZ + D + filler + leafW / 2);
     door2Group.rotation.y = isLeft ? (Math.PI / 2) : (-Math.PI / 2);
-    addCabinetDoors(door2Group, leafW, cH, 0, plinthH, 0, cd.baseDoorMode, gap, 'hinged', isLeft ? 'left' : 'right', cBaseKey);
+    addCabinetDoors(door2Group, leafW, cH, 0, plinthH, 0, cd.baseDoorMode, gap, 'hinged', h2, cBaseKey);
     cabinetRoot.add(door2Group);
   }
 
-  // --- B) BEŞGEN ÜST KÖŞE DOLABI ---
+  // --- B) ÜST KÖŞE DOLABI (45° veya 90°) ---
   if (isKitchenStyle) {
     const cUpKey = makeTargetKey(cornerWallId, 0, 'upper');
-    const pentGeo = createPentagonPlate(upSpan, UD, T, isLeft);
-    const upShelfYs = [upperY + T, upperY + upperH];
-    for (let us = 1; us <= (cd.upperShelves || 0); us++) upShelfYs.push(upperY + (upperH / ((cd.upperShelves || 0) + 1)) * us);
-    upShelfYs.forEach((py, pi) => {
-      const plate = new THREE.Mesh(pentGeo, pi < 2 ? mats.carcass : mats.shelf);
-      plate.rotation.x = Math.PI / 2; plate.position.set(cornerWallX, py, backZ);
-      plate.castShadow = true; plate.receiveShadow = true;
-      cabinetRoot.add(plate);
-    });
 
-    addBox(cabinetRoot, upSpan, upperH, T, cornerWallX + sign * upSpan / 2, upperY + upperH / 2, backZ + T / 2, mats.carcass);
-    addBox(cabinetRoot, T, upperH, upSpan, cornerWallX + sign * T / 2, upperY + upperH / 2, backZ + upSpan / 2, mats.carcass);
-    addBox(cabinetRoot, T, upperH, UD, cornerWallX + sign * (upSpan - T / 2), upperY + upperH / 2, backZ + UD / 2, mats.carcass);
-    addBox(cabinetRoot, UD, upperH, T, cornerWallX + sign * UD / 2, upperY + upperH / 2, backZ + upSpan - T / 2, mats.carcass);
+    if (cd.upperStyle === '90deg') {
+      const uArm1CX = cornerWallX + sign * (upSpan / 2), uArm2D = upSpan - UD;
+      const uArm2CX = cornerWallX + sign * (UD / 2), uArm2CZ = backZ + UD + uArm2D / 2;
+
+      addBox(cabinetRoot, upSpan, T, UD, uArm1CX, upperY + T / 2, backZ + UD / 2, mats.carcass);
+      addBox(cabinetRoot, upSpan, T, UD, uArm1CX, upperY + upperH - T / 2, backZ + UD / 2, mats.carcass);
+      addBox(cabinetRoot, UD, T, uArm2D, uArm2CX, upperY + T / 2, uArm2CZ, mats.carcass);
+      addBox(cabinetRoot, UD, T, uArm2D, uArm2CX, upperY + upperH - T / 2, uArm2CZ, mats.carcass);
+      addBox(cabinetRoot, upSpan, upperH, T, uArm1CX, upperY + upperH / 2, backZ + T / 2, mats.carcass);
+      addBox(cabinetRoot, T, upperH, upSpan, cornerWallX + sign * (T / 2), upperY + upperH / 2, backZ + upSpan / 2, mats.carcass);
+      addBox(cabinetRoot, filler, upperH, filler, cornerWallX + sign * (UD + filler / 2), upperY + upperH / 2, backZ + UD + filler / 2, mats.door);
+
+      for (let us = 1; us <= (cd.upperShelves || 0); us++) {
+        addBox(cabinetRoot, upSpan - 0.04, T, UD - 0.03, uArm1CX, upperY + (upperH / ((cd.upperShelves || 0) + 1)) * us, backZ + UD / 2, mats.shelf);
+      }
+
+      if (cd.upperDoorMode !== 'open') {
+        const uLeafW = Math.max(0.16, uArm2D - filler);
+        addCabinetDoors(cabinetRoot, uLeafW, upperH, cornerWallX + sign * (UD + filler + uLeafW / 2), upperY, backZ + UD, cd.upperDoorMode, gap, 'hinged', h1, cUpKey);
+        const uDoor2 = new THREE.Group();
+        uDoor2.position.set(cornerWallX + sign * UD, 0, backZ + UD + filler + uLeafW / 2);
+        uDoor2.rotation.y = isLeft ? (Math.PI / 2) : (-Math.PI / 2);
+        addCabinetDoors(uDoor2, uLeafW, upperH, 0, upperY, 0, cd.upperDoorMode, gap, 'hinged', h2, cUpKey);
+        cabinetRoot.add(uDoor2);
+      }
+    } else {
+      const pentGeo = createPentagonPlate(upSpan, UD, T, isLeft);
+      const upShelfYs = [upperY + T, upperY + upperH];
+      for (let us = 1; us <= (cd.upperShelves || 0); us++) upShelfYs.push(upperY + (upperH / ((cd.upperShelves || 0) + 1)) * us);
+      upShelfYs.forEach((py, pi) => {
+        const plate = new THREE.Mesh(pentGeo, pi < 2 ? mats.carcass : mats.shelf);
+        plate.rotation.x = Math.PI / 2; plate.position.set(cornerWallX, py, backZ);
+        plate.castShadow = true; plate.receiveShadow = true;
+        cabinetRoot.add(plate);
+      });
+
+      addBox(cabinetRoot, upSpan, upperH, T, cornerWallX + sign * upSpan / 2, upperY + upperH / 2, backZ + T / 2, mats.carcass);
+      addBox(cabinetRoot, T, upperH, upSpan, cornerWallX + sign * T / 2, upperY + upperH / 2, backZ + upSpan / 2, mats.carcass);
+      addBox(cabinetRoot, T, upperH, UD, cornerWallX + sign * (upSpan - T / 2), upperY + upperH / 2, backZ + UD / 2, mats.carcass);
+      addBox(cabinetRoot, UD, upperH, T, cornerWallX + sign * UD / 2, upperY + upperH / 2, backZ + upSpan - T / 2, mats.carcass);
+
+      if (cd.upperDoorMode !== 'open') {
+        const diagLen = Math.hypot(upSpan - UD, upSpan - UD);
+        const diagGroup = new THREE.Group();
+        diagGroup.position.set(cornerWallX + sign * (upSpan + UD) / 2, 0, backZ + (UD + upSpan) / 2);
+        diagGroup.rotation.y = isLeft ? (Math.PI / 4) : (-Math.PI / 4);
+        addCabinetDoors(diagGroup, diagLen, upperH, 0, upperY, 0, cd.upperDoorMode, gap, 'hinged', h1, cUpKey);
+        cabinetRoot.add(diagGroup);
+      }
+    }
 
     registerHitBox(cabinetRoot, upSpan, upperH, upSpan, cornerWallX + sign * upSpan / 2, upperY + upperH / 2, backZ + upSpan / 2, cornerWallId, 0, 'upper');
-    if (isTargetSelected(cornerWallId, 0, 'upper')) {
-      addSelectionOutline(cabinetRoot, upSpan, upperH, upSpan, cornerWallX + sign * upSpan / 2, upperY + upperH / 2, backZ + upSpan / 2);
-    }
-
-    if (cd.upperDoorMode !== 'open') {
-      const diagLen = Math.hypot(upSpan - UD, upSpan - UD);
-      const diagGroup = new THREE.Group();
-      diagGroup.position.set(cornerWallX + sign * (upSpan + UD) / 2, 0, backZ + (UD + upSpan) / 2);
-      diagGroup.rotation.y = isLeft ? (Math.PI / 4) : (-Math.PI / 4);
-      addCabinetDoors(diagGroup, diagLen, upperH, 0, upperY, 0, cd.upperDoorMode, gap, 'hinged', isLeft ? 'right' : 'left', cUpKey);
-      cabinetRoot.add(diagGroup);
-    }
+    if (isTargetSelected(cornerWallId, 0, 'upper')) addSelectionOutline(cabinetRoot, upSpan, upperH, upSpan, cornerWallX + sign * upSpan / 2, upperY + upperH / 2, backZ + upSpan / 2);
 
     const bridgeW = cornerSpan - upSpan;
     if (bridgeW > 0.04) {
       const bridgeCX = cornerWallX + sign * (upSpan + bridgeW / 2);
       buildCarcassBox(cabinetRoot, bridgeW, upperH, UD, bridgeCX, upperY, backZ, T, cornerWallId, 0, 'upper');
       addShelves(cabinetRoot, bridgeW, upperH, UD - 0.03, bridgeCX, upperY, backZ, 2, T);
-      addCabinetDoors(cabinetRoot, bridgeW, upperH, bridgeCX, upperY, backZ + UD, cd.upperDoorMode, gap, 'hinged', isLeft ? 'right' : 'left', cUpKey);
+      addCabinetDoors(cabinetRoot, bridgeW, upperH, bridgeCX, upperY, backZ + UD, cd.upperDoorMode, gap, 'hinged', h1, cUpKey);
     }
   }
 
-  // --- C) ALT L DÖNÜŞ KANADI ---
+  // --- C) ALT & BOY L DÖNÜŞ KANADI (HER MODÜL KENDİ GENİŞLİĞİNDE — SIKIŞMA YOK!) ---
   const lowerWing = new THREE.Group();
   lowerWing.position.set(cornerWallX, 0, backZ + cornerSpan);
   lowerWing.rotation.y = isLeft ? (Math.PI / 2) : (-Math.PI / 2);
 
-  const lowModW = netReturn / Math.max(1, retArr.length);
+  let curPos = 0;
   retArr.forEach((rSec, m) => {
-    const localCX = isLeft ? -(m * lowModW + lowModW / 2) : (m * lowModW + lowModW / 2);
+    const lowModW = (retWidthsCm[m] || 60) / 100;
+    const localCX = isLeft ? -(curPos + lowModW / 2) : (curPos + lowModW / 2);
     const isSelRBase = isTargetSelected(returnWallId, m, 'base');
-    const rSys = rSec.doorSystem || 'hinged';
-    const rStyle = rSec.doorMode || 'door';
+    const rInfo = BASE_LAYOUT_TYPES[rSec.baseType] || {};
+    const rSys = rSec.doorSystem || 'hinged', rStyle = rSec.doorMode || 'door';
     const rKey = makeTargetKey(returnWallId, m, 'base');
+    const rVZone = rSec.vDivZone || 'bottom';
+    const isApp = (rSec.baseType === 'base_dishwasher' || rSec.baseType === 'base_washer');
 
-    buildPlinthOrLegs(lowerWing, lowModW, plinthH, D, localCX, 0, true, rKey);
+    buildPlinthOrLegs(lowerWing, lowModW, plinthH, D, localCX, 0, !isApp, rKey);
 
-    if (isKitchenStyle) {
-      buildCarcassBox(lowerWing, lowModW, baseH, D, localCX, plinthH, 0, T, returnWallId, m, 'base');
-      addBox(lowerWing, lowModW, 0.035, D + 0.02, localCX, plinthH + baseH + 0.017, (D + 0.02) / 2, mats.countertop);
-      if (rSec.baseType === 'base_drawers') addDrawerStack(lowerWing, lowModW, baseH, D, localCX, plinthH, 0, effDrawers(rSec), T, gap, rKey);
-      else {
-        addShelves(lowerWing, lowModW, baseH, D - 0.03, localCX, plinthH, 0, rSec.baseShelves, T);
-        if (rStyle !== 'open') addCabinetDoors(lowerWing, lowModW, baseH, localCX, plinthH, D, rStyle, gap, rSys, null, rKey);
-      }
-      if (isSelRBase) addSelectionOutline(lowerWing, lowModW, baseH, D, localCX, plinthH + baseH / 2, D / 2);
-    } else {
+    if (rInfo.isTall || !isKitchenStyle) {
       const h = Math.max(0.4, fullH - plinthH);
       buildCarcassBox(lowerWing, lowModW, h, D, localCX, plinthH, 0, T, returnWallId, m, 'base');
-      if (rSec.customStack && rSec.customStack.length > 0) {
-        renderCustomStackLayers(lowerWing, rSec.customStack, lowModW, h, D, localCX, plinthH, 0, T, gap, rSys, rKey);
+      if (rSec.baseType === 'tall_fridge') {
+        const topCabH = Math.max(0, h - 1.78), fridgeH = h - topCabH;
+        addBox(lowerWing, lowModW - 0.04, fridgeH - 0.02, D - 0.02, localCX, plinthH + fridgeH / 2, D / 2, mats.applianceSteel);
+        addBox(lowerWing, lowModW - 0.03, 0.008, 0.01, localCX, plinthH + fridgeH * 0.38, D - 0.005, mats.darkMetal);
+        if (topCabH > 0.2) addCabinetDoors(lowerWing, lowModW, topCabH, localCX, plinthH + fridgeH, D, 'door', gap, rSys, null, rKey);
+      } else if (rSec.baseType === 'tall_oven_tower') {
+        const lowH = 0.72, ovenH = 0.59, microH = 0.38, topH = Math.max(0, h - lowH - ovenH - microH);
+        addDrawerStack(lowerWing, lowModW, lowH, D, localCX, plinthH, 0, 2, T, gap, rKey, false);
+        addBox(lowerWing, lowModW - 0.04, ovenH - 0.02, D - 0.04, localCX, plinthH + lowH + ovenH / 2, D / 2, mats.ovenGlass);
+        addBox(lowerWing, lowModW - 0.14, 0.018, 0.025, localCX, plinthH + lowH + ovenH - 0.09, D, mats.metal);
+        addBox(lowerWing, lowModW - 0.04, microH - 0.02, D - 0.04, localCX, plinthH + lowH + ovenH + microH / 2, D / 2, mats.ovenGlass);
+        if (topH > 0.18) addCabinetDoors(lowerWing, lowModW, topH, localCX, plinthH + lowH + ovenH + microH, D, 'door', gap, rSys, null, rKey);
+      } else if (rSec.customStack && rSec.customStack.length > 0) {
+        renderCustomStackLayers(lowerWing, rSec.customStack, lowModW, h, D, localCX, plinthH, 0, T, gap, rSys, rKey, false);
       } else {
         const nDr = effDrawers(rSec), totDrH = Math.min(h * 0.65, nDr * 0.19);
-        if (nDr > 0) addDrawerStack(lowerWing, lowModW, totDrH, D, localCX, plinthH, 0, nDr, T, gap, rKey);
+        if (nDr > 0) addDrawerStack(lowerWing, lowModW, totDrH, D, localCX, plinthH, 0, nDr, T, gap, rKey, rSys === 'sliding');
         addShelves(lowerWing, lowModW, h - totDrH, D - 0.03, localCX, plinthH + totDrH, 0, rSec.baseShelves, T);
-        if (rStyle !== 'open') {
-          const dy = rSys === 'sliding' ? plinthH : (plinthH + totDrH);
-          const dh = rSys === 'sliding' ? h : (h - totDrH);
-          addCabinetDoors(lowerWing, lowModW, dh, localCX, dy, D, rStyle, gap, rSys, null, rKey);
-        }
+        addVerticalDividers(lowerWing, lowModW, h - totDrH, D, localCX, plinthH + totDrH, 0, rSec.verticalDividers || 0, T, rSec.baseShelves, rVZone);
+        if (rStyle !== 'open') addCabinetDoors(lowerWing, lowModW, rSys === 'sliding' ? h : (h - totDrH), localCX, rSys === 'sliding' ? plinthH : (plinthH + totDrH), D, rStyle, gap, rSys, null, rKey);
       }
       if (isSelRBase) addSelectionOutline(lowerWing, lowModW, h, D, localCX, plinthH + h / 2, D / 2);
+    } else {
+      addBox(lowerWing, lowModW, 0.035, D + 0.02, localCX, plinthH + baseH + 0.017, (D + 0.02) / 2, mats.countertop);
+      if (rSec.baseType === 'base_dishwasher') {
+        addBox(lowerWing, lowModW - 0.015, baseH - 0.01, D - 0.02, localCX, plinthH + baseH / 2, D / 2, mats.applianceSteel);
+        registerHitBox(lowerWing, lowModW, baseH, D, localCX, plinthH + baseH / 2, D / 2, returnWallId, m, 'base');
+      } else {
+        buildCarcassBox(lowerWing, lowModW, baseH, D, localCX, plinthH, 0, T, returnWallId, m, 'base');
+        if (rSec.baseType === 'base_oven') {
+          addBox(lowerWing, lowModW - 0.06, 0.01, D - 0.12, localCX, plinthH + baseH + 0.038, D / 2, mats.ovenGlass);
+          addBox(lowerWing, lowModW - 0.04, baseH - 0.14, D - 0.03, localCX, plinthH + baseH / 2 + 0.05, D / 2, mats.ovenGlass);
+        } else if (rSec.baseType === 'base_sink') {
+          addBox(lowerWing, lowModW - 0.16, 0.012, D - 0.18, localCX, plinthH + baseH + 0.038, D / 2, mats.metal);
+          buildFaucetMesh(lowerWing, localCX, plinthH + baseH + 0.04, 0.12, 0.24);
+          if (rStyle !== 'open') addCabinetDoors(lowerWing, lowModW, baseH, localCX, plinthH, D, rStyle, gap, rSys, null, rKey);
+        } else if (rSec.baseType === 'base_drawers') {
+          addDrawerStack(lowerWing, lowModW, baseH, D, localCX, plinthH, 0, effDrawers(rSec), T, gap, rKey, false);
+        } else {
+          addShelves(lowerWing, lowModW, baseH, D - 0.03, localCX, plinthH, 0, rSec.baseShelves, T);
+          addVerticalDividers(lowerWing, lowModW, baseH, D, localCX, plinthH, 0, rSec.verticalDividers || 0, T, rSec.baseShelves, rVZone);
+          if (rStyle !== 'open') addCabinetDoors(lowerWing, lowModW, baseH, localCX, plinthH, D, rStyle, gap, rSys, null, rKey);
+        }
+      }
+      if (isSelRBase) addSelectionOutline(lowerWing, lowModW, baseH, D, localCX, plinthH + baseH / 2, D / 2);
     }
+
+    curPos += lowModW;
   });
   cabinetRoot.add(lowerWing);
 
-  // --- D) ÜST L DÖNÜŞ KANADI ---
+  // --- D) ÜST L DÖNÜŞ KANADI (ALT MODÜLLERLE BİREBİR HİZALI) ---
   if (isKitchenStyle) {
     const upperWing = new THREE.Group();
     upperWing.position.set(cornerWallX, 0, backZ + upSpan);
     upperWing.rotation.y = isLeft ? (Math.PI / 2) : (-Math.PI / 2);
 
-    const upModW = netUpperReturn / Math.max(1, retArr.length);
+    const bridgeD = cornerSpan - upSpan;
+    if (bridgeD > 0.04) {
+      const bCX = isLeft ? -(bridgeD / 2) : (bridgeD / 2);
+      buildCarcassBox(upperWing, bridgeD, upperH, UD, bCX, upperY, 0, T, cornerWallId, 0, 'upper');
+      addShelves(upperWing, bridgeD, upperH, UD - 0.03, bCX, upperY, 0, 2, T);
+      addCabinetDoors(upperWing, bridgeD, upperH, bCX, upperY, UD, cd.upperDoorMode, gap, 'hinged', h2, makeTargetKey(cornerWallId, 0, 'upper'));
+    }
+
+    let uCur = bridgeD;
     retArr.forEach((rSec, m) => {
-      if (rSec.upperType === 'upper_none') return;
-      const localCX = isLeft ? -(m * upModW + upModW / 2) : (m * upModW + upModW / 2);
-      buildUpperCabinet(upperWing, rSec, returnWallId, m, upModW, upperH, UD, localCX, upperY, 0, T, isTargetSelected(returnWallId, m, 'upper'), gap);
+      const uModW = (retWidthsCm[m] || 60) / 100;
+      if (rSec.upperType !== 'upper_none' && !BASE_LAYOUT_TYPES[rSec.baseType]?.isTall) {
+        const localCX = isLeft ? -(uCur + uModW / 2) : (uCur + uModW / 2);
+        buildUpperCabinet(upperWing, rSec, returnWallId, m, uModW, upperH, UD, localCX, upperY, 0, T, isTargetSelected(returnWallId, m, 'upper'), gap);
+      }
+      uCur += uModW;
     });
     cabinetRoot.add(upperWing);
   }
@@ -696,6 +762,29 @@ function addShelves(parent, w, h, d, cx, y0, backZ, count, T) {
   if (!count || count <= 0) return;
   const step = h / (count + 1);
   for (let i = 1; i <= count; i++) addBox(parent, w - 2 * T - 0.004, T, d, cx, y0 + i * step, backZ + d / 2 + 0.01, mats.shelf);
+}
+
+// YENİ: Sadece Alt Bölme / Sadece Üst Bölme / Tüm Boy İç Dikey Dikme (Kapak eklemez, sadece iç iskelet!)
+function addVerticalDividers(parent, w, h, d, cx, y0, backZ, count, T, shelvesCount = 0, zone = 'bottom') {
+  if (!count || count <= 0) return;
+  let divY0 = y0 + T, divH = h - 2 * T;
+
+  if (shelvesCount > 0 && zone !== 'all') {
+    const step = h / (shelvesCount + 1);
+    if (zone === 'bottom') {
+      divY0 = y0 + T;
+      divH = step - T;
+    } else if (zone === 'top') {
+      divY0 = y0 + shelvesCount * step + T / 2;
+      divH = step - T * 1.5;
+    }
+  }
+  if (divH <= 0.05) return;
+
+  const stepX = (w - 2 * T) / (count + 1);
+  for (let i = 1; i <= count; i++) {
+    addBox(parent, T, divH, d - 0.03, (cx - w / 2 + T) + i * stepX, divY0 + divH / 2, backZ + (d - 0.03) / 2 + 0.01, mats.shelf);
+  }
 }
 
 function addHangingRod(parent, w, cx, y, z) {
