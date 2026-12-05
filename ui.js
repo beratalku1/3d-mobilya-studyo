@@ -1,4 +1,5 @@
 let mobileSheetCollapsed = false;
+let isFullscreen3D = false;
 
 // ==================== [GERİ AL / İLERİ AL & OTOMATİK KAYIT MOTORU] ====================
 const STORAGE_KEY = 'panda_mobilya_3d_v1';
@@ -20,7 +21,7 @@ function showSaveToast(msg = '💾 Otomatik Kaydedildi', isError = false) {
   toast.className = `absolute bottom-2.5 right-2.5 ${isError ? 'bg-rose-600/90' : 'bg-emerald-600/90'} text-white px-2.5 py-1 rounded-lg text-[10px] font-bold transition-opacity duration-300 pointer-events-none`;
   toast.style.opacity = '1';
   clearTimeout(saveToastTimer);
-  saveToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 1800);
+  saveToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2000);
 }
 
 function getStateSnapshot() {
@@ -99,7 +100,58 @@ function takeScreenshot() {
   if (prevTarget) { state.selectedTarget = prevTarget; rebuild3DCabinet(); }
 }
 
-// ==================== [TEKLİF AL & BULUT KAYIT MODALI] ====================
+function toggleFullscreen3D() {
+  isFullscreen3D = !isFullscreen3D;
+  const panel = document.getElementById('controlPanel');
+  const btn = document.getElementById('btnFullscreen');
+  if (panel) panel.classList.toggle('hidden', isFullscreen3D);
+  if (btn) {
+    btn.textContent = isFullscreen3D ? '⚙️ Ayarları Göster' : '⛶ Tam Ekran';
+    btn.classList.toggle('bg-amber-400', isFullscreen3D);
+    btn.classList.toggle('text-slate-950', isFullscreen3D);
+  }
+  setTimeout(onWindowResize, 50);
+}
+
+// ==================== [TEKLİF AL & PROJE GÜNCELLEME AKIŞI] ====================
+function syncQuoteButtonsLabel() {
+  const code = window.activeProjectCode;
+  const dBtn = document.getElementById('btnQuoteDesktop');
+  const mBtn = document.getElementById('btnQuoteMobile');
+  if (code) {
+    if (dBtn) { dBtn.textContent = `💾 Güncelle (#${code})`; dBtn.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black'; }
+    if (mBtn) { mBtn.textContent = `💾 Güncelle`; mBtn.className = 'bg-amber-400 text-slate-950 px-2.5 py-1 rounded-lg text-[11px] font-black'; }
+  } else {
+    if (dBtn) { dBtn.textContent = '📲 Teklif Al'; dBtn.className = 'bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold'; }
+    if (mBtn) { mBtn.textContent = '📲 Teklif Al'; mBtn.className = 'bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold'; }
+  }
+}
+
+async function handleQuoteOrUpdateClick() {
+  if (window.activeProjectCode) {
+    try {
+      showSaveToast('⏳ Proje güncelleniyor...');
+      const res = await updateActiveProjectQuick();
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?proje=${res.code}`;
+
+      document.getElementById('savedStatusMsg').textContent = 'Mevcut Projeniz Güncellendi! Atölye paneline yansıdı.';
+      document.getElementById('savedProjectCode').textContent = `#${res.code}`;
+      document.getElementById('savedProjectUrl').value = shareUrl;
+      const waText = `Merhaba Panda Mobilya, #${res.code} numaralı tasarımımı güncelledim.\n• Yeni Ölçü: ${res.summary.widthCm}x${res.summary.heightCm}x${res.summary.depthCm} cm\n• Yeni Tahmini Fiyat: ${res.summary.estimatedPrice.toLocaleString('tr-TR')} ₺\n• Link: ${shareUrl}`;
+      document.getElementById('savedWhatsAppBtn').href = `https://wa.me/905454254212?text=${encodeURIComponent(waText)}`;
+
+      document.getElementById('quoteForm').classList.add('hidden');
+      document.getElementById('quoteSuccess').classList.remove('hidden');
+      document.getElementById('quoteModal').classList.remove('hidden');
+    } catch (err) {
+      showSaveToast('⚠️ Güncelleme hatası: ' + err.message, true);
+    }
+  } else {
+    openQuoteModal();
+  }
+}
+
 function openQuoteModal() {
   const p = CATEGORY_PRESETS[state.category];
   const actualW = getSectionWidthsCm().reduce((a, b) => a + b, 0);
@@ -131,7 +183,9 @@ async function submitQuoteForm(e) {
       note: document.getElementById('qNote').value
     };
     const res = await saveProjectToCloud(info);
+    syncQuoteButtonsLabel();
 
+    document.getElementById('savedStatusMsg').textContent = res.isUpdate ? 'Mevcut Projeniz Güncellendi!' : 'Tasarımınız Buluta Kaydedildi!';
     document.getElementById('savedProjectCode').textContent = `#${res.code}`;
     document.getElementById('savedProjectUrl').value = res.shareUrl;
 
@@ -295,7 +349,6 @@ function renderInspector() {
       const showDrawer = isBase && !bInfo.noDrawers && !(sec.customStack?.length > 0);
       document.getElementById('drawerCtl').style.display = showDrawer ? 'flex' : 'none';
 
-      // Kapak İçi Gizli Çekmece Seçeneği (Menteşeli kapaklı dolaplarda da aktif!)
       const hdRow = document.getElementById('hiddenDrawerRow');
       const allowHiddenDr = showDrawer && nDr > 0 && !['bunk_double', 'bunk_desk', 'bunk_l_desk', 'single_bed', 'low_nightstand', 'low_dresser'].includes(sec.baseType);
       if (hdRow) {
@@ -304,7 +357,6 @@ function renderInspector() {
         if (chk) chk.checked = !!sec.hiddenDrawers;
       }
 
-      // Seçili Raf Gözüne Dikey Dikme (1. Göz, 2. Göz, 3. Göz... veya Tüm Boy)
       const vDivEl = document.getElementById('vDivCtl');
       const showVDiv = isBase && !['bunk_double', 'bunk_desk', 'bunk_l_desk', 'single_bed', 'base_dishwasher', 'base_washer', 'low_desk'].includes(sec.baseType);
       vDivEl.style.display = showVDiv ? 'flex' : 'none';
@@ -413,6 +465,7 @@ function renderInspector() {
   ).join('');
 
   updateOpenButtonsUI();
+  syncQuoteButtonsLabel();
 }
 
 function setPanelTab(tab) {
@@ -567,7 +620,6 @@ function selectMaterialCard(matKey) {
   updateAll();
 }
 
-// YENİ: L / U KÖŞEYİ ATLAYARAK DİĞER DUVARA GEÇEBİLEN KAYDIRMA
 function getWallArray(wall) {
   if (wall === 'main') return state.sectionsData;
   if (wall === 'return-left') return state.returnSectionsLeft;
@@ -576,17 +628,14 @@ function getWallArray(wall) {
 }
 
 function transferAcrossCorner(fromWall, fromIdx, toWall, toPos) {
-  const fromArr = getWallArray(fromWall);
-  const toArr = getWallArray(toWall);
+  const fromArr = getWallArray(fromWall), toArr = getWallArray(toWall);
   if (!fromArr || !toArr) return;
-
   if (fromArr.length > 1) {
     const [item] = fromArr.splice(fromIdx, 1);
     const insertIdx = toPos === 'start' ? 0 : toArr.length;
     toArr.splice(insertIdx, 0, item);
     state.selectedTarget = { wall: toWall, idx: insertIdx, zone: state.selectedTarget.zone };
   } else if (toArr.length > 0) {
-    // Kanatta tek modül varsa boş kalmaması için diğer duvarın köşeye komşu modülüyle yer değiştirir
     const swapIdx = toPos === 'start' ? 0 : toArr.length - 1;
     const temp = fromArr[fromIdx];
     fromArr[fromIdx] = toArr[swapIdx];
@@ -601,45 +650,28 @@ function moveSection(dir) {
   if (!st) return;
 
   if (st.wall === 'main') {
-    const arr = state.sectionsData;
-    const target = st.idx + dir;
+    const arr = state.sectionsData, target = st.idx + dir;
     if (target >= 0 && target < arr.length) {
       [arr[st.idx], arr[target]] = [arr[target], arr[st.idx]];
-      st.idx = target;
-      updateAll();
-    } else if (target < 0 && hasLeftWing()) {
-      transferAcrossCorner('main', 0, 'return-left', 'start');
-    } else if (target >= arr.length && hasRightWing()) {
-      transferAcrossCorner('main', arr.length - 1, 'return-right', 'start');
-    }
+      st.idx = target; updateAll();
+    } else if (target < 0 && hasLeftWing()) transferAcrossCorner('main', 0, 'return-left', 'start');
+    else if (target >= arr.length && hasRightWing()) transferAcrossCorner('main', arr.length - 1, 'return-right', 'start');
     return;
   }
-
   if (st.wall === 'return-left') {
-    // Sol kanat: dir=-1 (sola/öne) => idx+1, dir=+1 (sağa/köşeye) => idx-1
-    const arr = state.returnSectionsLeft;
-    const target = st.idx - dir;
+    const arr = state.returnSectionsLeft, target = st.idx - dir;
     if (target >= 0 && target < arr.length) {
       [arr[st.idx], arr[target]] = [arr[target], arr[st.idx]];
-      st.idx = target;
-      updateAll();
-    } else if (target < 0) {
-      transferAcrossCorner('return-left', 0, 'main', 'start');
-    }
+      st.idx = target; updateAll();
+    } else if (target < 0) transferAcrossCorner('return-left', 0, 'main', 'start');
     return;
   }
-
   if (st.wall === 'return-right') {
-    // Sağ kanat: dir=-1 (sola/köşeye) => idx-1, dir=+1 (sağa/öne) => idx+1
-    const arr = state.returnSectionsRight;
-    const target = st.idx + dir;
+    const arr = state.returnSectionsRight, target = st.idx + dir;
     if (target >= 0 && target < arr.length) {
       [arr[st.idx], arr[target]] = [arr[target], arr[st.idx]];
-      st.idx = target;
-      updateAll();
-    } else if (target < 0) {
-      transferAcrossCorner('return-right', 0, 'main', 'end');
-    }
+      st.idx = target; updateAll();
+    } else if (target < 0) transferAcrossCorner('return-right', 0, 'main', 'end');
   }
 }
 
@@ -657,7 +689,7 @@ function changeTotalSections(delta) {
     if (len >= (wall === 'main' ? 8 : 6)) return;
     const hasUp = CATEGORY_PRESETS[state.category].hasUpperZone;
     const defBase = state.category === 'kitchen' ? 'base_doors' : (state.category === 'bedroom' ? 'low_nightstand' : 'tall_pantry');
-    arr.splice(idx + 1, 0, { baseType: defBase, baseShelves: 3, drawers: 0, verticalDividers: 0, vDivZone: 0, doorMode: 'door', doorSystem: 'hinged', upperType: hasUp ? 'upper_doors' : 'upper_none', upperShelves: hasUp ? 2 : 0, upperDoorSystem: 'hinged' });
+    arr.splice(idx + 1, 0, { baseType: defBase, baseShelves: 3, drawers: 0, verticalDividers: 0, vDivZone: [0], doorMode: 'door', doorSystem: 'hinged', upperType: hasUp ? 'upper_doors' : 'upper_none', upperShelves: hasUp ? 2 : 0, upperDoorSystem: 'hinged' });
     state.selectedTarget = { wall, idx: idx + 1, zone: 'base' };
   }
   updateAll();
