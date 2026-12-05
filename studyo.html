@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Panda Mobilya | 3D Tasarım Stüdyosu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0f131a; }
+    ::-webkit-scrollbar-thumb { background: #2d3545; border-radius: 4px; }
+    #viewport3d { touch-action: none; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#0d1016] text-slate-100 h-[100dvh] overflow-hidden flex flex-col font-sans select-none">
+
+  <header class="bg-[#141821] border-b border-slate-800 px-2.5 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 shrink-0">
+    <!-- Mobil Üst Satır -->
+    <div class="flex items-center justify-between sm:hidden">
+      <div class="flex items-center gap-2">
+        <a href="index.html" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2 py-1 rounded-lg text-[11px] font-bold">← Ana Sayfa</a>
+        <span class="font-black text-amber-400 tracking-tight text-xs">3D STÜDYO</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <strong id="livePriceBadgeMobile" class="text-xs font-black text-emerald-400">0 ₺</strong>
+        <button onclick="openQuoteModal()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📲 Teklif Al</button>
+      </div>
+    </div>
+
+    <!-- Kategori Sekmeleri + Masaüstü Ana Sayfa Butonu -->
+    <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <a href="index.html" class="hidden sm:inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap mr-1 border border-slate-700">← Ana Sayfa</a>
+      <button onclick="selectCategory('kitchen')"  id="tab-kitchen"  class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🍳 Mutfak</button>
+      <button onclick="selectCategory('wardrobe')" id="tab-wardrobe" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🚪 Gardırop</button>
+      <button onclick="selectCategory('bunk')"     id="tab-bunk"     class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🛏️ Ranza</button>
+      <button onclick="selectCategory('bedroom')"  id="tab-bedroom"  class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🛋️ Komodin</button>
+      <button onclick="selectCategory('bookcase')" id="tab-bookcase" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">📚 Kitaplık</button>
+      <button onclick="selectCategory('coffee')"   id="tab-coffee"   class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">☕ Kahve</button>
+      <button onclick="selectCategory('tvunit')"   id="tab-tvunit"   class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">📺 TV</button>
+      <button onclick="selectCategory('vestiyer')" id="tab-vestiyer" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🧥 Vestiyer</button>
+      <button onclick="selectCategory('bathroom')" id="tab-bathroom" class="cat-btn px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap">🚰 Banyo</button>
+    </div>
+
+    <!-- Masaüstü Sağ Fiyat & Teklif -->
+    <div class="hidden sm:flex items-center gap-3 shrink-0">
+      <div class="text-right">
+        <span id="hardwareMeta" class="text-[10px] text-slate-400 block">0 Plaka • 0 Menteşe</span>
+        <strong id="livePriceBadge" class="text-sm font-black text-emerald-400" title="Tahmini atölye fiyatı, net ölçü sonrası kesinleşir">0 ₺</strong>
+      </div>
+      <button onclick="openQuoteModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📲 Teklif Al</button>
+    </div>
+  </header>
+
+  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+    <div class="relative flex-1 bg-[#161920] min-h-0">
+      <div id="viewport3d" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+      <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap gap-1.5 pointer-events-none">
+        <button id="btnDoorsAnim" onclick="toggleDoorsAnim()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🔓 Tümünü Aç</button>
+        <button id="btnShowDoors" onclick="toggleShowDoors()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">👁️ Kapak: Var</button>
+        <button id="btnUndo" onclick="undoAction()" title="Geri Al (Ctrl+Z)" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg disabled:opacity-40">↩️</button>
+        <button id="btnRedo" onclick="redoAction()" title="İleri Al (Ctrl+Y)" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg disabled:opacity-40">↪️</button>
+        <button onclick="takeScreenshot()" title="3D Görseli İndir" class="pointer-events-auto bg-[#1b202c]/90 hover:bg-emerald-600 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">📸 Foto</button>
+        <button id="btnXray" onclick="toggleXray()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🩻 X-Ray</button>
+        <button id="btnHuman" onclick="toggleHuman()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🧍 175cm</button>
+      </div>
+
+      <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#141821]/85 backdrop-blur p-1 rounded-xl border border-slate-800 text-[10px] sm:text-[11px] font-semibold">
+        <button onclick="resetCameraView('angle')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Perspektif</button>
+        <button onclick="resetCameraView('front')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Ön</button>
+        <button onclick="resetCameraView('top')"   class="px-2 py-1 rounded-lg hover:bg-slate-700">Üst</button>
+      </div>
+
+      <div id="saveToast" class="absolute bottom-2.5 right-2.5 bg-emerald-600/90 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold opacity-0 transition-opacity duration-300 pointer-events-none">
+        💾 Otomatik Kaydedildi
+      </div>
+    </div>
+
+    <aside id="controlPanel" class="w-full lg:w-[395px] bg-[#141821] border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col shrink-0 transition-all duration-200 h-[52vh] lg:h-auto">
+      <button onclick="toggleMobileSheet()" class="lg:hidden w-full py-2 px-3 bg-[#10141c] border-b border-slate-800 flex items-center justify-between text-xs font-bold text-amber-400 shrink-0">
+        <span id="mobileSheetLabel">⚙️ Ayarlar & Modüller</span>
+        <span id="mobileSheetIcon" class="text-[11px] bg-slate-800 text-slate-200 px-2 py-0.5 rounded-md">▼ Küçült</span>
+      </button>
+
+      <div id="panelTabsBar" class="grid grid-cols-4 border-b border-slate-800 bg-[#10141c] text-[11px] font-bold shrink-0">
+        <button onclick="setPanelTab('module')"   id="ptab-module"   class="py-2.5 sm:py-3 border-b-2 border-amber-400 text-amber-400">1. Modül</button>
+        <button onclick="setPanelTab('style')"    id="ptab-style"    class="py-2.5 sm:py-3 text-slate-400">2. Kapak</button>
+        <button onclick="setPanelTab('hardware')" id="ptab-hardware" class="py-2.5 sm:py-3 text-slate-400">3. Genel</button>
+        <button onclick="setPanelTab('room')"     id="ptab-room"     class="py-2.5 sm:py-3 text-slate-400">4. Oda/Eğim</button>
+      </div>
+
+      <div id="panelScrollBody" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4">
+
+        <!-- SEKME 1 -->
+        <div id="ppanel-module" class="space-y-4">
+          <div id="allCabinetNotice" class="bg-[#1b202c] p-3.5 rounded-xl border border-slate-700/80 space-y-3 text-center">
+            <span class="text-xs font-black text-amber-400 block">📦 TÜM DOLAP GÖRÜNÜMÜ</span>
+            <p class="text-xs text-slate-400">Düzenlemek veya kapağını açmak için 3D dolaba dokunun.</p>
+            <div id="quickSecButtons" class="flex flex-wrap justify-center gap-1.5 pt-1"></div>
+            <button onclick="changeTotalSections(1)" class="w-full py-2 rounded-lg bg-emerald-600/20 text-emerald-400 text-xs font-bold">+ Ana Duvara Sütun Ekle</button>
+          </div>
+
+          <div id="singleModuleEditor" class="hidden space-y-3.5">
+            <div class="bg-[#1b202c] p-3 rounded-xl border border-amber-500/40 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span id="activeSectionTitle" class="text-xs font-black text-amber-400">#1. Sütun</span>
+                <button onclick="deselectSection()" class="text-[10px] bg-slate-800 text-slate-200 px-2 py-1 rounded font-bold">✕ Tüm Dolap</button>
+              </div>
+              <button id="btnOpenSingle" onclick="toggleSelectedDoor()" class="w-full py-2 rounded-lg bg-slate-800 text-xs font-bold">🔓 Sadece Bu Bölümü Aç</button>
+              <div id="mainOrderRow" class="flex gap-1">
+                <button onclick="moveSection(-1)" class="flex-1 py-1.5 rounded bg-slate-800 text-xs font-bold">◀ Sola</button>
+                <button onclick="moveSection(1)"  class="flex-1 py-1.5 rounded bg-slate-800 text-xs font-bold">Sağa ▶</button>
+                <button onclick="changeTotalSections(1)"  class="px-2.5 py-1.5 rounded bg-emerald-600/20 text-emerald-400 text-xs font-bold">+ Ekle</button>
+                <button onclick="changeTotalSections(-1)" class="px-2.5 py-1.5 rounded bg-rose-600/20 text-rose-400 text-xs font-bold">Sil</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5">
+                <button id="zoneBtn-base"  onclick="setZone('base')"  class="py-1.5 rounded-lg text-xs font-bold">⬇️ Alt / Boy</button>
+                <button id="zoneBtn-upper" onclick="setZone('upper')" class="py-1.5 rounded-lg text-xs font-bold">⬆️ Üst Dolap</button>
+              </div>
+            </div>
+
+            <div id="doorSysCtl" class="space-y-1.5">
+              <span class="text-[11px] font-bold text-slate-400 uppercase">Kapak Açılış Sistemi & Yönü</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button id="ds-hinged-left"   onclick="setDoorSystem('hinged-left')"   class="py-2 rounded-lg text-[11px] font-bold">◧ Tek (Sol)</button>
+                <button id="ds-hinged-right"  onclick="setDoorSystem('hinged-right')"  class="py-2 rounded-lg text-[11px] font-bold">◨ Tek (Sağ)</button>
+                <button id="ds-hinged-double" onclick="setDoorSystem('hinged-double')" class="py-2 rounded-lg text-[11px] font-bold">◫ Çift Kapak</button>
+                <button id="ds-lift-single"   onclick="setDoorSystem('lift-single')"   class="py-2 rounded-lg text-[11px] font-bold">⬆️ Üste Açılan</button>
+                <button id="ds-lift-bifold"   onclick="setDoorSystem('lift-bifold')"   class="py-2 rounded-lg text-[11px] font-bold">⏫ Katlanır Üst</button>
+                <button id="ds-sliding"       onclick="setDoorSystem('sliding')"       class="py-2 rounded-lg text-[11px] font-bold">↔️ Raylı</button>
+              </div>
+            </div>
+
+            <div id="doorModeCtl" class="space-y-1.5">
+              <span class="text-[11px] font-bold text-slate-400 uppercase">Bölme Önü</span>
+              <div class="grid grid-cols-4 gap-1">
+                <button id="dm-door"   onclick="setDoorMode('door')"   class="py-1.5 rounded-lg text-[11px] font-bold">🚪 Kapak</button>
+                <button id="dm-mirror" onclick="setDoorMode('mirror')" class="py-1.5 rounded-lg text-[11px] font-bold">🪞 Aynalı</button>
+                <button id="dm-glass"  onclick="setDoorMode('glass')"  class="py-1.5 rounded-lg text-[11px] font-bold">🪟 Camlı</button>
+                <button id="dm-open"   onclick="setDoorMode('open')"   class="py-1.5 rounded-lg text-[11px] font-bold">📖 Açık</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="bg-[#1b202c] p-2 rounded-xl border border-slate-800 flex flex-col items-center gap-1">
+                <span class="text-[10px] text-slate-400">Raf</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="updateActiveSection('shelves', -1)" class="w-6 h-6 rounded bg-slate-800 font-bold">-</button>
+                  <span id="secShelvesVal" class="text-xs font-bold text-amber-400">2</span>
+                  <button onclick="updateActiveSection('shelves', 1)"  class="w-6 h-6 rounded bg-slate-800 font-bold">+</button>
+                </div>
+              </div>
+              <div id="drawerCtl" class="bg-[#1b202c] p-2 rounded-xl border border-slate-800 flex flex-col items-center gap-1">
+                <span class="text-[10px] text-slate-400">Çekmece</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="updateActiveSection('drawers', -1)" class="w-6 h-6 rounded bg-slate-800 font-bold">-</button>
+                  <span id="secDrawersVal" class="text-xs font-bold text-amber-400">0</span>
+                  <button onclick="updateActiveSection('drawers', 1)"  class="w-6 h-6 rounded bg-slate-800 font-bold">+</button>
+                </div>
+              </div>
+              <div id="vDivCtl" class="bg-[#1b202c] p-2 rounded-xl border border-slate-800 flex flex-col items-center gap-1">
+                <span class="text-[10px] text-slate-400">Dikey Dikme</span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="updateActiveSection('vdiv', -1)" class="w-6 h-6 rounded bg-slate-800 font-bold">-</button>
+                  <span id="secVDivVal" class="text-xs font-bold text-amber-400">0</span>
+                  <button onclick="updateActiveSection('vdiv', 1)"  class="w-6 h-6 rounded bg-slate-800 font-bold">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- YENİ: MENTEŞELİ KAPAK İÇİ GİZLİ ÇEKMECE -->
+            <label id="hiddenDrawerRow" style="display:none" class="items-center justify-between bg-[#1b202c] border border-amber-500/30 p-2.5 rounded-xl cursor-pointer">
+              <span class="text-xs font-bold text-amber-300">🔒 Kapak İçi Gizli Çekmece</span>
+              <input id="hiddenDrawerChk" type="checkbox" onchange="toggleHiddenDrawers(this.checked)" class="w-4 h-4 accent-amber-400">
+            </label>
+
+            <div id="customStackBox" class="bg-[#1b202c] p-3 rounded-xl border border-indigo-500/40 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-indigo-300 uppercase">🧩 Özgün Katman (Her Kapak Ayrı)</span>
+                <button onclick="clearCustomStack()" class="text-[10px] text-slate-400 hover:text-white font-bold">Standart</button>
+              </div>
+              <div class="flex flex-wrap gap-1">
+                <button onclick="applyAlternatePreset()" class="px-2 py-1 rounded bg-indigo-600/30 text-indigo-200 text-[10px] font-bold">⚡ Kapak-Çekmece-Kapak</button>
+                <button onclick="addStackLayer('door')"   class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Kapak</button>
+                <button onclick="addStackLayer('mirror')" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Ayna</button>
+                <button onclick="addStackLayer('drawer')" class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Çekmece</button>
+                <button onclick="addStackLayer('glass')"  class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Cam</button>
+                <button onclick="addStackLayer('open')"   class="px-2 py-1 rounded bg-slate-800 text-[10px] font-bold">+ Açık</button>
+              </div>
+              <div id="customStackList" class="space-y-1.5"></div>
+            </div>
+
+            <div id="secDimsBox" class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-400 uppercase">Bağımsız Sütun Ölçüsü</span>
+                <button onclick="resetSectionDimensions()" class="text-[10px] text-amber-400 font-bold">🔄 Sıfırla</button>
+              </div>
+              <div><div class="flex justify-between text-xs mb-1"><span>Genişlik (30-220cm)</span><strong id="secCustomWVal" class="text-amber-400">60 cm</strong></div><input id="secCustomWInput" type="range" min="30" max="220" step="5" value="60" class="w-full accent-amber-400"></div>
+              <div><div class="flex justify-between text-xs mb-1"><span>Yükseklik</span><strong id="secCustomHVal" class="text-amber-400">220 cm</strong></div><input id="secCustomHInput" type="range" min="45" max="260" step="5" value="220" class="w-full accent-amber-400"></div>
+            </div>
+
+            <div id="moduleCardsWrap">
+              <span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Modül Tipini Değiştir</span>
+              <div id="moduleCardsGrid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SEKME 2 -->
+        <div id="ppanel-style" class="hidden space-y-4">
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-indigo-500/40 space-y-2">
+            <span class="text-[11px] font-bold text-indigo-300 uppercase block">↔️ Tüm Dolap Raylı Kapak</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setGlobalSliding(0)" id="gs-0" class="py-1.5 rounded-lg text-xs font-bold">Kapalı</button>
+              <button onclick="setGlobalSliding(2)" id="gs-2" class="py-1.5 rounded-lg text-xs font-bold">2 Kayar Kapı</button>
+              <button onclick="setGlobalSliding(3)" id="gs-3" class="py-1.5 rounded-lg text-xs font-bold">3 Kayar Kapı</button>
+            </div>
+            <div id="gsMirrorBox" class="hidden pt-1">
+              <span class="text-[10px] text-slate-400 block mb-1">Raylı Kapak Aynası</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="setGlobalSlidingMirror('none')"   id="gsm-none"   class="py-1 rounded-lg text-[11px] font-bold">Ayna Yok</button>
+                <button onclick="setGlobalSlidingMirror('center')" id="gsm-center" class="py-1 rounded-lg text-[11px] font-bold">🪞 Orta Ayna</button>
+                <button onclick="setGlobalSlidingMirror('all')"    id="gsm-all"    class="py-1 rounded-lg text-[11px] font-bold">🪞 Tümü</button>
+              </div>
+            </div>
+          </div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Renk & Ahşap Doku</span><div id="colorGrid" class="grid grid-cols-3 gap-2"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Modeli</span><div id="profileGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Malzemesi</span><div id="materialGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <p id="cncLockNotice" class="text-[11px] text-amber-400 bg-amber-400/10 p-2 rounded-lg empty:hidden"></p>
+        </div>
+
+        <!-- SEKME 3 -->
+        <div id="ppanel-hardware" class="hidden space-y-4">
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
+            <span class="text-[11px] font-bold text-slate-400 uppercase block">Plan Yerleşimi (Düz / L / U)</span>
+            <div class="grid grid-cols-4 gap-1">
+              <button onclick="setWallShape('straight')" id="shp-straight" class="py-2 rounded-lg text-[11px] font-bold">📏 Düz</button>
+              <button onclick="setWallShape('l-left')"   id="shp-l-left"   class="py-2 rounded-lg text-[11px] font-bold">↰ Sol L</button>
+              <button onclick="setWallShape('l-right')"  id="shp-l-right"  class="py-2 rounded-lg text-[11px] font-bold">↱ Sağ L</button>
+              <button onclick="setWallShape('u-shape')"  id="shp-u-shape"  class="py-2 rounded-lg text-[11px] font-bold">⊔ U Tipi</button>
+            </div>
+            <div id="lReturnLeftBox" class="hidden pt-1"><div class="flex justify-between text-xs mb-1"><span class="text-amber-300">Sol Dönüş</span><strong id="returnWLeftVal" class="text-amber-400">160 cm</strong></div><input id="returnWLeftInput" type="range" min="135" max="320" step="5" value="160" class="w-full accent-amber-400"></div>
+            <div id="lReturnRightBox" class="hidden pt-1"><div class="flex justify-between text-xs mb-1"><span class="text-amber-300">Sağ Dönüş</span><strong id="returnWRightVal" class="text-amber-400">160 cm</strong></div><input id="returnWRightInput" type="range" min="135" max="320" step="5" value="160" class="w-full accent-amber-400"></div>
+          </div>
+
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
+            <span class="text-[11px] font-bold text-slate-400 uppercase block">Genel Ölçüler & Alt Boşluk</span>
+            <div><div class="flex justify-between text-xs mb-1"><span>Ana Uzunluk</span><strong id="widthVal" class="text-amber-400">345 cm</strong></div><input id="widthInput" type="range" min="80" max="500" step="5" value="345" class="w-full accent-amber-400"><span id="widthOverflowWarn" class="text-[10px] text-rose-400 hidden block mt-1"></span></div>
+            <div><div class="flex justify-between text-xs mb-1"><span>Ana Yükseklik</span><strong id="heightVal" class="text-amber-400">225 cm</strong></div><input id="heightInput" type="range" min="70" max="260" step="5" value="225" class="w-full accent-amber-400"></div>
+            <div><div class="flex justify-between text-xs mb-1"><span>Alt Derinlik</span><strong id="depthVal" class="text-amber-400">60 cm</strong></div><input id="depthInput" type="range" min="25" max="100" step="2" value="60" class="w-full accent-amber-400"></div>
+            <div class="pt-1 space-y-2">
+              <div class="grid grid-cols-3 gap-1.5">
+                <button onclick="setMount('plinth')" id="mnt-plinth" class="py-1.5 rounded-lg text-xs font-bold">Bazalı</button>
+                <button onclick="setMount('legs')"   id="mnt-legs"   class="py-1.5 rounded-lg text-xs font-bold">Ayaklı</button>
+                <button onclick="setMount('floating')" id="mnt-floating" class="py-1.5 rounded-lg text-xs font-bold">Asma</button>
+              </div>
+              <label id="plinthDrawerRow" class="flex items-center justify-between bg-slate-800/70 p-2 rounded-lg cursor-pointer">
+                <span class="text-xs font-semibold text-amber-300">🗄️ Baza / Ayak Altı Gizli Çekmece</span>
+                <input id="plinthDrawerChk" type="checkbox" onchange="togglePlinthDrawers(this.checked)" class="w-4 h-4 accent-amber-400">
+              </label>
+            </div>
+          </div>
+
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kulp Sistemi</span><div id="handleGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Çekmece Ray Kalitesi</span><div id="slideGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+        </div>
+
+        <!-- SEKME 4 -->
+        <div id="ppanel-room" class="hidden space-y-4">
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2">
+            <span class="text-[11px] font-bold text-amber-400 uppercase block">🧱 Yan Oda Duvarları</span>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="toggleSideWall('left')"  id="sw-left"  class="py-2 rounded-lg text-xs font-bold">⬅️ Sol Duvar</button>
+              <button onclick="toggleSideWall('right')" id="sw-right" class="py-2 rounded-lg text-xs font-bold">➡️ Sağ Duvar</button>
+            </div>
+          </div>
+
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
+            <span class="text-[11px] font-bold text-amber-400 uppercase block">📐 Merdiven Altı / Eğimli Tavan</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setSlope('none')"  id="slp-none"  class="py-1.5 rounded-lg text-xs font-bold">Düz Tavan</button>
+              <button onclick="setSlope('left')"  id="slp-left"  class="py-1.5 rounded-lg text-xs font-bold">◿ Sol Eğim</button>
+              <button onclick="setSlope('right')" id="slp-right" class="py-1.5 rounded-lg text-xs font-bold">◺ Sağ Eğim</button>
+            </div>
+            <div id="slopeLowBox" class="hidden pt-1"><div class="flex justify-between text-xs mb-1"><span>Alçak Kenar</span><strong id="slopeLowVal" class="text-amber-400">105 cm</strong></div><input id="slopeLowInput" type="range" min="70" max="200" step="5" value="105" class="w-full accent-amber-400"></div>
+          </div>
+
+          <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-amber-400 uppercase">🧱 Kolon & Üst Kiriş</span>
+              <div class="flex gap-1">
+                <button onclick="addColumn('vertical')" class="px-2 py-1 rounded-lg bg-emerald-600/20 text-emerald-400 text-[11px] font-bold">+ Kolon</button>
+                <button onclick="addColumn('beam')"     class="px-2 py-1 rounded-lg bg-sky-600/20 text-sky-400 text-[11px] font-bold">+ Kiriş</button>
+              </div>
+            </div>
+            <div id="columnsList" class="space-y-2.5"></div>
+          </div>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== TEKLİF AL & BULUTA KAYDET PENCERESİ ==================== -->
+  <div id="quoteModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#141821] border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h3 class="text-base font-black text-amber-400">📲 Tasarımı Kaydet & Teklif Al</h3>
+          <p id="quoteSummaryLine" class="text-[11px] text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeQuoteModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+
+      <form id="quoteForm" onsubmit="submitQuoteForm(event)" class="space-y-3">
+        <div>
+          <label class="text-[11px] text-slate-300 font-bold block mb-1">Adınız Soyadınız *</label>
+          <input id="qName" required type="text" placeholder="Örn: Ahmet Yılmaz" class="w-full bg-[#1b202c] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-400 outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[11px] text-slate-300 font-bold block mb-1">Telefon *</label>
+            <input id="qPhone" required type="tel" placeholder="05XX XXX XX XX" class="w-full bg-[#1b202c] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-400 outline-none">
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-300 font-bold block mb-1">Şehir / İlçe *</label>
+            <input id="qCity" required type="text" placeholder="Örn: Konya / Ilgın" class="w-full bg-[#1b202c] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-400 outline-none">
+          </div>
+        </div>
+        <div>
+          <label class="text-[11px] text-slate-300 font-bold block mb-1">Ölçü / Ek Notunuz</label>
+          <textarea id="qNote" rows="2" placeholder="Varsa kolon, priz veya özel isteğiniz..." class="w-full bg-[#1b202c] border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:border-amber-400 outline-none resize-none"></textarea>
+        </div>
+        <label class="flex items-start gap-2 text-[11px] text-slate-400 cursor-pointer">
+          <input id="qKvkk" required type="checkbox" class="mt-0.5 accent-amber-400">
+          <span>Tahmini fiyatın yerinde net ölçü sonrası kesinleşeceğini ve iletişim bilgilerimin teklif için kullanılmasını onaylıyorum.</span>
+        </label>
+        <p id="quoteError" class="text-xs text-rose-400 hidden"></p>
+        <button id="qSubmitBtn" type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2.5 rounded-xl text-xs transition">
+          ☁️ Tasarımı Kaydet & Proje Kodu Oluştur
+        </button>
+      </form>
+
+      <div id="quoteSuccess" class="hidden space-y-3 text-center">
+        <div class="bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3">
+          <span class="text-[11px] text-emerald-300 block">Tasarımınız Buluta Kaydedildi!</span>
+          <strong id="savedProjectCode" class="text-2xl font-black text-white tracking-wider block mt-1">PM-0000</strong>
+        </div>
+        <p class="text-xs text-slate-400">Bu linki saklayarak tasarımınızı istediğiniz zaman tekrar açıp düzenleyebilirsiniz:</p>
+        <div class="flex gap-1.5">
+          <input id="savedProjectUrl" readonly type="text" class="flex-1 bg-[#1b202c] border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-300 select-all">
+          <button onclick="copyProjectLink()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">📋 Kopyala</button>
+        </div>
+        <a id="savedWhatsAppBtn" href="#" target="_blank" class="block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-xl text-xs transition">
+          📲 WhatsApp'tan Proje Koduyla Teklif İste
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="presets.js"></script>
+  <script src="room3d.js"></script>
+  <script src="doors3d.js"></script>
+  <script src="bunk3d.js"></script>
+  <script src="cabinet3d.js"></script>
+  <script src="calculator.js"></script>
+  <script src="firebase-db.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Panda Mobilya | Atölye & Kesim Paneli</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    @media print {
+      @page { margin: 10mm; size: A4 portrait; }
+      html, body, #appView, main, #detailView {
+        background: #ffffff !important;
+        color: #111111 !important;
+        height: auto !important;
+        min-height: 0 !important;
+        overflow: visible !important;
+      }
+      * {
+        background-color: transparent !important;
+        color: #111111 !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+        border-color: #cccccc !important;
+      }
+      .no-print { display: none !important; }
+      .print-card {
+        border: 1px solid #999999 !important;
+        border-radius: 6px !important;
+        background: #ffffff !important;
+      }
+      table { border-collapse: collapse !important; width: 100% !important; font-size: 11px !important; }
+      th, td { border: 1px solid #888888 !important; padding: 4px 6px !important; }
+      th { background-color: #eeeeee !important; font-weight: 700 !important; }
+      select {
+        border: none !important;
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        padding: 0 !important;
+        font-weight: 700 !important;
+        text-align: center !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#0d1016] text-slate-100 min-h-screen font-sans">
+
+  <!-- ==================== GİRİŞ EKRANI ==================== -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <form onsubmit="handleLogin(event)" class="bg-[#141821] border border-slate-800 rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <span class="text-3xl">🐼</span>
+        <h1 class="text-lg font-black text-amber-400">ATÖLYE YÖNETİM PANELİ</h1>
+        <p class="text-xs text-slate-400">Sadece yetkili atölye personeli giriş yapabilir.</p>
+      </div>
+      <div>
+        <label class="text-xs text-slate-300 font-bold block mb-1">E-Posta</label>
+        <input id="loginEmail" required type="email" placeholder="ornek@pandamobilya.com" class="w-full bg-[#1b202c] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400">
+      </div>
+      <div>
+        <label class="text-xs text-slate-300 font-bold block mb-1">Şifre</label>
+        <input id="loginPass" required type="password" placeholder="••••••••" class="w-full bg-[#1b202c] border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-400">
+      </div>
+      <p id="loginError" class="text-xs text-rose-400 hidden"></p>
+      <button id="loginBtn" type="submit" class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black py-2.5 rounded-xl text-sm transition">
+        🔐 Giriş Yap
+      </button>
+    </form>
+  </div>
+
+  <!-- ==================== ANA ATÖLYE PANELİ ==================== -->
+  <div id="appView" class="hidden min-h-screen flex flex-col">
+    <header class="no-print h-14 bg-[#141821] border-b border-slate-800 px-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <span class="font-black text-amber-400 text-sm">🐼 PANDA ATÖLYE</span>
+        <span id="projectCountBadge" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full font-bold">0 Proje</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="studyo.html" target="_blank" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">🛠️ 3D Stüdyo</a>
+        <button onclick="loadProjects()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">🔄 Yenile</button>
+        <button onclick="handleLogout()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/30 px-3 py-1.5 rounded-lg text-xs font-bold">Çıkış</button>
+      </div>
+    </header>
+
+    <div class="flex-1 flex flex-col lg:flex-row">
+      <!-- SOL: GELEN PROJELER -->
+      <aside class="no-print w-full lg:w-[340px] bg-[#141821] border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col max-h-[42vh] lg:max-h-[calc(100vh-3.5rem)]">
+        <div class="p-3 border-b border-slate-800 flex gap-1 overflow-x-auto text-[11px] font-bold">
+          <button onclick="setStatusFilter('all')" id="flt-all" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950">Tümü</button>
+          <button onclick="setStatusFilter('yeni')" id="flt-yeni" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Yeni</button>
+          <button onclick="setStatusFilter('teklif')" id="flt-teklif" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Teklif</button>
+          <button onclick="setStatusFilter('onaylandi')" id="flt-onaylandi" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Onaylı</button>
+          <button onclick="setStatusFilter('uretimde')" id="flt-uretimde" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300">Üretim</button>
+        </div>
+        <div id="projectsList" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
+      </aside>
+
+      <!-- SAĞ: PROJE DETAYI & KESİM LİSTESİ -->
+      <main class="flex-1 p-4 sm:p-6 overflow-y-auto">
+        <div id="emptyState" class="h-full flex items-center justify-center text-slate-500 text-sm">
+          Sol listeden bir proje seçin.
+        </div>
+
+        <div id="detailView" class="hidden max-w-5xl mx-auto space-y-5">
+          <!-- Üst Bilgi & Müşteri Kartı -->
+          <div class="print-card bg-[#141821] border border-slate-800 rounded-2xl p-4 sm:p-5 grid md:grid-cols-3 gap-4 items-center">
+            <div class="md:col-span-2 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <strong id="detCode" class="text-xl font-black text-amber-400">#PM-0000</strong>
+                <span id="detTitle" class="text-sm font-bold text-slate-200"></span>
+                <select id="detStatus" onchange="updateProjectStatus(this.value)" class="no-print bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-xs font-bold text-amber-300">
+                  <option value="yeni">🟡 Yeni</option>
+                  <option value="teklif">🔵 Teklif Verildi</option>
+                  <option value="onaylandi">🟢 Onaylandı</option>
+                  <option value="uretimde">🟣 Üretimde</option>
+                </select>
+              </div>
+              <div id="detCustomer" class="text-xs text-slate-300 space-y-1"></div>
+              <div class="no-print flex flex-wrap gap-2 pt-2">
+                <a id="detOpen3DBtn" href="#" target="_blank" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black">👁️ 3D Modelde Aç</a>
+                <a id="detWaBtn" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📲 Müşteriye Yaz</a>
+                <button onclick="exportCutListCSV()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📥 Excel (CSV) İndir</button>
+                <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ Yazdır / PDF</button>
+                <button onclick="deleteCurrentProject()" class="bg-rose-600/20 text-rose-400 hover:bg-rose-600/40 px-3 py-1.5 rounded-lg text-xs font-bold">🗑️ Sil</button>
+              </div>
+            </div>
+            <div class="rounded-xl overflow-hidden bg-slate-900 border border-slate-800 aspect-video flex items-center justify-center">
+              <img id="detThumb" src="" alt="3D Önizleme" class="w-full h-full object-cover hidden">
+              <span id="detNoThumb" class="text-xs text-slate-500">Görsel yok</span>
+            </div>
+          </div>
+
+          <!-- Malzeme & Hırdavat Özeti -->
+          <div id="bomSummaryGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+          <!-- Milimetrik Kesim Listesi Tablosu -->
+          <div class="print-card bg-[#141821] border border-slate-800 rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-black text-amber-400">🪚 MİLİMETRİK KESİM LİSTESİ (mm)</h2>
+                <span class="text-[10px] text-slate-400">Boy = Doku / Ön Kenar • En = Derinlik / Diğer Kenar (Bant adetlerini 0/1/2 olarak elle düzeltebilirsiniz)</span>
+              </div>
+              <span id="detDimsBadge" class="text-xs text-slate-400 font-semibold"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-[#10141c] text-slate-400 uppercase text-[10px]">
+                  <tr>
+                    <th class="px-2.5 py-2.5">#</th>
+                    <th class="px-2.5 py-2.5">Parça Adı</th>
+                    <th class="px-2.5 py-2.5">Malzeme</th>
+                    <th class="px-2.5 py-2.5 text-right">Boy (mm)</th>
+                    <th class="px-2.5 py-2.5 text-right">En (mm)</th>
+                    <th class="px-2.5 py-2.5 text-center">Adet</th>
+                    <th class="px-2.5 py-2.5 text-center">Boy Bandı</th>
+                    <th class="px-2.5 py-2.5 text-center">En Bandı</th>
+                    <th class="px-2.5 py-2.5">Not</th>
+                  </tr>
+                </thead>
+                <tbody id="cutListBody" class="divide-y divide-slate-800/70"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="presets.js"></script>
+  <script src="firebase-db.js"></script>
+  <script src="cutlist.js"></script>
+  <script>
+    const auth = firebase.auth();
+    let allProjects = [];
+    let currentFilter = 'all';
+    let selectedProject = null;
+    let currentCutResult = null;
+    let currentHw = null;
+
+    auth.onAuthStateChanged(user => {
+      document.getElementById('loginView').classList.toggle('hidden', !!user);
+      document.getElementById('appView').classList.toggle('hidden', !user);
+      if (user) loadProjects();
+    });
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const err = document.getElementById('loginError');
+      err.classList.add('hidden');
+      try {
+        await auth.signInWithEmailAndPassword(
+          document.getElementById('loginEmail').value.trim(),
+          document.getElementById('loginPass').value
+        );
+      } catch (ex) {
+        err.textContent = 'Giriş başarısız: E-posta veya şifre hatalı.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function handleLogout() { auth.signOut(); }
+
+    async function loadProjects() {
+      const snap = await db.collection('projeler').orderBy('createdAt', 'desc').get();
+      allProjects = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('projectCountBadge').textContent = `${allProjects.length} Proje`;
+      renderProjectsList();
+      if (selectedProject) {
+        const refreshed = allProjects.find(p => p.id === selectedProject.id);
+        if (refreshed) selectProject(refreshed.id);
+      } else if (allProjects.length > 0) {
+        selectProject(allProjects[0].id);
+      }
+    }
+
+    function setStatusFilter(f) {
+      currentFilter = f;
+      ['all', 'yeni', 'teklif', 'onaylandi', 'uretimde'].forEach(k => {
+        document.getElementById('flt-' + k).className = k === f
+          ? 'px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300';
+      });
+      renderProjectsList();
+    }
+
+    function renderProjectsList() {
+      const list = document.getElementById('projectsList');
+      const filtered = currentFilter === 'all' ? allProjects : allProjects.filter(p => (p.status || 'yeni') === currentFilter);
+      if (!filtered.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Bu filtrede proje yok.</p>`;
+        return;
+      }
+      const badgeMap = { yeni: 'bg-amber-500/20 text-amber-300', teklif: 'bg-sky-500/20 text-sky-300', onaylandi: 'bg-emerald-500/20 text-emerald-300', uretimde: 'bg-purple-500/20 text-purple-300' };
+      list.innerHTML = filtered.map(p => {
+        const active = selectedProject?.id === p.id;
+        const st = p.status || 'yeni';
+        return `
+          <button onclick="selectProject('${p.id}')" class="w-full text-left p-2.5 rounded-xl border transition ${active ? 'border-amber-400 bg-amber-400/10' : 'border-slate-800 bg-[#1b202c] hover:border-slate-600'}">
+            <div class="flex justify-between items-center mb-1">
+              <strong class="text-xs font-black text-amber-400">#${p.code || p.id}</strong>
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${badgeMap[st] || ''}">${st.toUpperCase()}</span>
+            </div>
+            <div class="text-xs font-bold text-white truncate">${p.customer?.name || 'İsimsiz'} • ${p.customer?.city || ''}</div>
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1">
+              <span>${p.summary?.categoryTitle || ''}</span>
+              <strong class="text-emerald-400">${(p.summary?.estimatedPrice || 0).toLocaleString('tr-TR')} ₺</strong>
+            </div>
+          </button>`;
+      }).join('');
+    }
+
+    function renderCutListTable() {
+      const t = currentCutResult.totals;
+      document.getElementById('bomSummaryGrid').innerHTML = `
+        <div class="print-card bg-[#141821] border border-slate-800 rounded-xl p-3">
+          <span class="text-[10px] text-slate-400 block">Gövde (18mm Plaka)</span>
+          <strong class="text-lg font-black text-white">${t.carcassSheets} Plaka</strong>
+          <span class="text-[10px] text-slate-400 block">${t.carcassAreaM2} m² net</span>
+        </div>
+        <div class="print-card bg-[#141821] border border-slate-800 rounded-xl p-3">
+          <span class="text-[10px] text-slate-400 block">Kapak & Arkalık</span>
+          <strong class="text-lg font-black text-amber-400">${t.doorSheets} Kapak + ${t.backSheets} Ark.</strong>
+          <span class="text-[10px] text-slate-400 block">${t.doorAreaM2} m² kapak</span>
+        </div>
+        <div class="print-card bg-[#141821] border border-slate-800 rounded-xl p-3">
+          <span class="text-[10px] text-slate-400 block">PVC Kenar Bandı</span>
+          <strong class="text-lg font-black text-sky-400">${t.pvcMeters} metre</strong>
+          <span class="text-[10px] text-slate-400 block">${t.totalPieces} toplam parça</span>
+        </div>
+        <div class="print-card bg-[#141821] border border-slate-800 rounded-xl p-3">
+          <span class="text-[10px] text-slate-400 block">Hırdavat</span>
+          <strong class="text-sm font-black text-emerald-400">${t.hinges} Menteşe • ${t.slides} Ray</strong>
+          <span class="text-[10px] text-slate-400 block">${t.handles} Kulp${t.rods ? ` • ${t.rods} Askı Borusu` : ''}</span>
+        </div>
+      `;
+
+      document.getElementById('cutListBody').innerHTML = currentCutResult.parts.map((pt, idx) => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="px-2.5 py-2 text-slate-500">${idx + 1}</td>
+          <td class="px-2.5 py-2 font-bold text-slate-200">${pt.name}</td>
+          <td class="px-2.5 py-2 text-slate-300">${pt.material}</td>
+          <td class="px-2.5 py-2 text-right font-mono font-bold text-amber-300">${pt.lenMm}</td>
+          <td class="px-2.5 py-2 text-right font-mono font-bold text-amber-300">${pt.widMm}</td>
+          <td class="px-2.5 py-2 text-center font-black text-white">${pt.qty}</td>
+          <td class="px-2.5 py-2 text-center">
+            <select onchange="changePartBand(${idx}, 'bandLen', +this.value)" class="bg-slate-800 text-sky-300 font-bold text-[11px] rounded px-1.5 py-0.5 border border-slate-700 cursor-pointer">
+              <option value="0" ${pt.bandLen === 0 ? 'selected' : ''}>0</option>
+              <option value="1" ${pt.bandLen === 1 ? 'selected' : ''}>1</option>
+              <option value="2" ${pt.bandLen === 2 ? 'selected' : ''}>2</option>
+            </select>
+          </td>
+          <td class="px-2.5 py-2 text-center">
+            <select onchange="changePartBand(${idx}, 'bandWid', +this.value)" class="bg-slate-800 text-sky-300 font-bold text-[11px] rounded px-1.5 py-0.5 border border-slate-700 cursor-pointer">
+              <option value="0" ${pt.bandWid === 0 ? 'selected' : ''}>0</option>
+              <option value="1" ${pt.bandWid === 1 ? 'selected' : ''}>1</option>
+              <option value="2" ${pt.bandWid === 2 ? 'selected' : ''}>2</option>
+            </select>
+          </td>
+          <td class="px-2.5 py-2 text-slate-400 text-[11px]">${pt.note || ''}</td>
+        </tr>`).join('');
+    }
+
+    function changePartBand(idx, field, val) {
+      if (!currentCutResult?.parts?.[idx]) return;
+      currentCutResult.parts[idx][field] = val;
+      currentCutResult = computeCutListTotals(currentCutResult.parts, currentHw);
+      renderCutListTable();
+    }
+
+    function selectProject(id) {
+      const p = allProjects.find(x => x.id === id);
+      if (!p) return;
+      selectedProject = p;
+      renderProjectsList();
+
+      document.getElementById('emptyState').classList.add('hidden');
+      document.getElementById('detailView').classList.remove('hidden');
+
+      document.getElementById('detCode').textContent = `#${p.code || p.id}`;
+      document.getElementById('detTitle').textContent = `${p.summary?.categoryTitle || ''} (${p.summary?.widthCm}×${p.summary?.heightCm}×${p.summary?.depthCm} cm)`;
+      document.getElementById('detStatus').value = p.status || 'yeni';
+      document.getElementById('detDimsBadge').textContent = `${p.summary?.colorName || ''} • ${p.summary?.materialName || ''} (${p.summary?.profileName || ''})`;
+
+      document.getElementById('detCustomer').innerHTML = `
+        <div><strong>Müşteri:</strong> ${p.customer?.name || '-'} &nbsp;|&nbsp; <strong>Tel:</strong> ${p.customer?.phone || '-'} &nbsp;|&nbsp; <strong>Şehir:</strong> ${p.customer?.city || '-'}</div>
+        <div><strong>Not:</strong> ${p.customer?.note || 'Not belirtilmedi.'}</div>
+        <div><strong>Müşteri Tahmini Fiyatı:</strong> <span class="text-emerald-400 font-bold">${(p.summary?.estimatedPrice || 0).toLocaleString('tr-TR')} ₺</span></div>
+      `;
+
+      const cleanPhone = (p.customer?.phone || '').replace(/\D/g, '').replace(/^0/, '90');
+      document.getElementById('detWaBtn').href = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(`Merhaba ${p.customer?.name || ''}, Panda Mobilya #${p.code} numaralı tasarımınız için ulaşıyoruz.`)}`;
+      document.getElementById('detOpen3DBtn').href = `studyo.html?proje=${p.code || p.id}`;
+
+      const thumb = document.getElementById('detThumb'), noThumb = document.getElementById('detNoThumb');
+      if (p.thumbnail) { thumb.src = p.thumbnail; thumb.classList.remove('hidden'); noThumb.classList.add('hidden'); }
+      else { thumb.classList.add('hidden'); noThumb.classList.remove('hidden'); }
+
+      const parsedState = JSON.parse(p.stateJson || '{}');
+      currentCutResult = generateCutListFromState(parsedState);
+      currentHw = {
+        hinges: currentCutResult.totals.hinges,
+        slides: currentCutResult.totals.slides,
+        handles: currentCutResult.totals.handles,
+        rods: currentCutResult.totals.rods
+      };
+      renderCutListTable();
+    }
+
+    async function updateProjectStatus(newStatus) {
+      if (!selectedProject) return;
+      await db.collection('projeler').doc(selectedProject.id).update({ status: newStatus });
+      selectedProject.status = newStatus;
+      renderProjectsList();
+    }
+
+    async function deleteCurrentProject() {
+      if (!selectedProject || !confirm(`#${selectedProject.code} projesini kalıcı olarak silmek istiyor musun?`)) return;
+      await db.collection('projeler').doc(selectedProject.id).delete();
+      selectedProject = null;
+      document.getElementById('detailView').classList.add('hidden');
+      document.getElementById('emptyState').classList.remove('hidden');
+      loadProjects();
+    }
+
+    function exportCutListCSV() {
+      if (!currentCutResult || !selectedProject) return;
+      const rows = [['Parca Adi', 'Malzeme', 'Boy (mm)', 'En (mm)', 'Adet', 'Boy Bandi', 'En Bandi', 'Not']];
+      currentCutResult.parts.forEach(p => rows.push([p.name, p.material, p.lenMm, p.widMm, p.qty, p.bandLen, p.bandWid, p.note]));
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `kesim-listesi-${selectedProject.code || selectedProject.id}.csv`;
+      a.click();
+    }
+  </script>
+</body>
+</html>
