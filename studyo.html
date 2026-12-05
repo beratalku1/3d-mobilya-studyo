@@ -16,6 +16,12 @@
     #viewport3d { touch-action: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Telefon yatay çevrildiğinde (Landscape) 3D alanı ezilmesin, yan yana geçsin */
+    @media (max-height: 540px) and (orientation: landscape) {
+      #mainWorkspace { flex-direction: row !important; }
+      #controlPanel { width: 300px !important; height: 100% !important; border-top: 0 !important; border-left: 1px solid #1e293b !important; }
+      header { padding-top: 4px !important; padding-bottom: 4px !important; }
+    }
   </style>
 </head>
 <body class="bg-[#0d1016] text-slate-100 h-[100dvh] overflow-hidden flex flex-col font-sans select-none">
@@ -29,7 +35,7 @@
       </div>
       <div class="flex items-center gap-2">
         <strong id="livePriceBadgeMobile" class="text-xs font-black text-emerald-400">0 ₺</strong>
-        <button onclick="openQuoteModal()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📲 Teklif Al</button>
+        <button id="btnQuoteMobile" onclick="handleQuoteOrUpdateClick()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold">📲 Teklif Al</button>
       </div>
     </div>
 
@@ -53,17 +59,18 @@
         <span id="hardwareMeta" class="text-[10px] text-slate-400 block">0 Plaka • 0 Menteşe</span>
         <strong id="livePriceBadge" class="text-sm font-black text-emerald-400" title="Tahmini atölye fiyatı, net ölçü sonrası kesinleşir">0 ₺</strong>
       </div>
-      <button onclick="openQuoteModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📲 Teklif Al</button>
+      <button id="btnQuoteDesktop" onclick="handleQuoteOrUpdateClick()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📲 Teklif Al</button>
     </div>
   </header>
 
-  <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+  <div id="mainWorkspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
     <div class="relative flex-1 bg-[#161920] min-h-0">
       <div id="viewport3d" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
 
       <div class="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap gap-1.5 pointer-events-none">
         <button id="btnDoorsAnim" onclick="toggleDoorsAnim()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">🔓 Tümünü Aç</button>
         <button id="btnShowDoors" onclick="toggleShowDoors()" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">👁️ Kapak: Var</button>
+        <button id="btnFullscreen" onclick="toggleFullscreen3D()" title="Paneli Gizle / Tam Ekran 3D" class="pointer-events-auto bg-[#1b202c]/90 hover:bg-amber-400 hover:text-slate-950 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">⛶ Tam Ekran</button>
         <button id="btnUndo" onclick="undoAction()" title="Geri Al (Ctrl+Z)" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg disabled:opacity-40">↩️</button>
         <button id="btnRedo" onclick="redoAction()" title="İleri Al (Ctrl+Y)" class="pointer-events-auto bg-[#1b202c]/90 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg disabled:opacity-40">↪️</button>
         <button onclick="takeScreenshot()" title="3D Görseli İndir" class="pointer-events-auto bg-[#1b202c]/90 hover:bg-emerald-600 backdrop-blur border border-slate-700 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold shadow-lg">📸 Foto</button>
@@ -74,6 +81,8 @@
       <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#141821]/85 backdrop-blur p-1 rounded-xl border border-slate-800 text-[10px] sm:text-[11px] font-semibold">
         <button onclick="resetCameraView('angle')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Perspektif</button>
         <button onclick="resetCameraView('front')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Ön</button>
+        <button onclick="resetCameraView('left')"  class="px-2 py-1 rounded-lg hover:bg-slate-700">Sol</button>
+        <button onclick="resetCameraView('right')" class="px-2 py-1 rounded-lg hover:bg-slate-700">Sağ</button>
         <button onclick="resetCameraView('top')"   class="px-2 py-1 rounded-lg hover:bg-slate-700">Üst</button>
       </div>
 
@@ -174,7 +183,6 @@
               </div>
             </div>
 
-            <!-- YENİ: MENTEŞELİ KAPAK İÇİ GİZLİ ÇEKMECE -->
             <label id="hiddenDrawerRow" style="display:none" class="items-center justify-between bg-[#1b202c] border border-amber-500/30 p-2.5 rounded-xl cursor-pointer">
               <span class="text-xs font-bold text-amber-300">🔒 Kapak İçi Gizli Çekmece</span>
               <input id="hiddenDrawerChk" type="checkbox" onchange="toggleHiddenDrawers(this.checked)" class="w-4 h-4 accent-amber-400">
@@ -350,16 +358,16 @@
 
       <div id="quoteSuccess" class="hidden space-y-3 text-center">
         <div class="bg-emerald-500/15 border border-emerald-500/40 rounded-xl p-3">
-          <span class="text-[11px] text-emerald-300 block">Tasarımınız Buluta Kaydedildi!</span>
+          <span id="savedStatusMsg" class="text-[11px] text-emerald-300 block">Tasarımınız Buluta Kaydedildi!</span>
           <strong id="savedProjectCode" class="text-2xl font-black text-white tracking-wider block mt-1">PM-0000</strong>
         </div>
-        <p class="text-xs text-slate-400">Bu linki saklayarak tasarımınızı istediğiniz zaman tekrar açıp düzenleyebilirsiniz:</p>
+        <p class="text-xs text-slate-400">Bu linki saklayarak tasarımınızı istediğiniz zaman tekrar açıp güncelleyebilirsiniz:</p>
         <div class="flex gap-1.5">
           <input id="savedProjectUrl" readonly type="text" class="flex-1 bg-[#1b202c] border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-amber-300 select-all">
           <button onclick="copyProjectLink()" class="bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">📋 Kopyala</button>
         </div>
         <a id="savedWhatsAppBtn" href="#" target="_blank" class="block w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 rounded-xl text-xs transition">
-          📲 WhatsApp'tan Proje Koduyla Teklif İste
+          📲 WhatsApp'tan Proje Koduyla İlet
         </a>
       </div>
     </div>
