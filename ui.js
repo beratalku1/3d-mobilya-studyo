@@ -145,7 +145,7 @@ async function submitQuoteForm(e) {
       `• Tasarım Linki: ${res.shareUrl}`
     ].join('\n');
 
-    document.getElementById('savedWhatsAppBtn').href = `https://wa.me/905000000000?text=${encodeURIComponent(waText)}`;
+    document.getElementById('savedWhatsAppBtn').href = `https://wa.me/905454254212?text=${encodeURIComponent(waText)}`;
     document.getElementById('quoteForm').classList.add('hidden');
     document.getElementById('quoteSuccess').classList.remove('hidden');
   } catch (err) {
