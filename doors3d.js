@@ -16,7 +16,7 @@ function resetDoorDrawerLists() {
 // ==================== [BÖLÜM 2: 3D KAPAK & KULP OLUŞTURUCU] ====================
 // doorStyle: 'door' | 'glass' | 'mirror'
 // handlePos: 'left' | 'right' | 'center' | 'bottom' | 'none'
-function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos) {
+function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos, isUpper = false) {
   const g = new THREE.Group();
   const thick = 0.018;
   const prof = state.doorProfile;
@@ -56,6 +56,7 @@ function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos) {
   const hType = state.handleType;
   const hz = thick + 0.014;
   const isHoriz = isDrawer || handlePos === 'bottom';
+  const bottomEdge = (handlePos === 'bottom') || (isUpper && !isDrawer);
   const hx = isHoriz ? 0 : (handlePos === 'left' ? w / 2 - 0.04 : -w / 2 + 0.04);
   const hy = isDrawer ? Math.min(0.03, h / 2 - 0.03) : (handlePos === 'bottom' ? (-h / 2 + 0.04) : 0);
 
@@ -68,12 +69,18 @@ function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos) {
   else if (hType === 'wood_handle') addBox(g, isHoriz ? 0.15 : 0.018, isHoriz ? 0.018 : 0.16, 0.018, hx, hy, hz, mats.woodHandle);
   else if (hType === 'leather') addBox(g, isHoriz ? 0.11 : 0.02, isHoriz ? 0.02 : 0.11, 0.014, hx, hy, hz, mats.leather);
   else if (hType === 'alu_profile' || hType === 'edge_pull') {
-    const edgeY = handlePos === 'bottom' ? (-h / 2 + 0.005) : (h / 2 - 0.005);
+    const edgeY = bottomEdge ? (-h / 2 + 0.005) : (h / 2 - 0.005);
     addBox(g, hType === 'alu_profile' ? w : Math.min(w * 0.5, 0.22), 0.014, 0.024, 0, edgeY, thick + 0.004, mats.metal);
   }
   else if (hType === 'recessed') addBox(g, isHoriz ? 0.13 : 0.022, isHoriz ? 0.022 : 0.13, 0.004, hx, hy, thick + 0.002, mats.darkMetal);
-  else if (hType === 'bevel_45') addBox(g, w - 0.004, 0.016, 0.006, 0, handlePos === 'bottom' ? (-h / 2 + 0.008) : (h / 2 - 0.008), thick + 0.002, mats.bevel);
-  else if (hType === 'gola' || hType === 'nirvana') addBox(g, w, 0.022, 0.012, 0, h / 2 + 0.011, 0.006, hType === 'nirvana' ? mats.darkMetal : mats.metal);
+  else if (hType === 'bevel_45') {
+    const bevelY = bottomEdge ? (-h / 2 + 0.008) : (h / 2 - 0.008);
+    addBox(g, w - 0.004, 0.016, 0.006, 0, bevelY, thick + 0.002, mats.bevel);
+  }
+  else if (hType === 'gola' || hType === 'nirvana') {
+    const golaY = bottomEdge ? (-h / 2 - 0.011) : (h / 2 + 0.011);
+    addBox(g, w, 0.022, 0.012, 0, golaY, 0.006, hType === 'nirvana' ? mats.darkMetal : mats.metal);
+  }
 
   return g;
 }
@@ -96,7 +103,7 @@ function addCabinetDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, doorSyste
   else addHingedDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, null, targetKey, w > 0.65 ? 2 : 1);
 }
 
-// Tüm Dolap Boyunca 2 veya 3 Geniş Kayar Kapı (Sol kapak sağa kayarak iç çekmeceleri çakışmadan açar)
+// Tüm Dolap Boyunca 2 veya 3 Geniş Kayar Kapı
 function addGlobalSlidingDoors(parent, totalW, h, y0, frontZ, doorCount, mirrorMode) {
   if (!state.showDoors || doorCount < 2 || totalW < 0.8) return;
 
@@ -125,7 +132,7 @@ function addGlobalSlidingDoors(parent, totalW, h, y0, frontZ, doorCount, mirrorM
     else if (doorCount === 3 && i === 2) slideDist = -stepX * 0.94;
 
     const handleSide = (i === doorCount - 1) ? 'left' : 'right';
-    const panel = buildDoorMeshGroup(panelW, doorH, style, false, handleSide);
+    const panel = buildDoorMeshGroup(panelW, doorH, style, false, handleSide, false);
     panel.position.set(baseX + initP * slideDist, y0 + h / 2, zPos);
     parent.add(panel);
 
@@ -139,6 +146,7 @@ function addHingedDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, singleSide
   const dw = w / numDoors - gap, dh = h - gap;
   if (dh <= 0.05 || dw <= 0.04) return;
   const initP = isTargetOpen(targetKey) ? 1 : 0;
+  const isUpper = targetKey.endsWith('-upper') || y0 > 1.25;
 
   for (let i = 0; i < numDoors; i++) {
     const isLeftHinge = numDoors === 1 ? (singleSide !== 'right') : (i === 0);
@@ -146,7 +154,7 @@ function addHingedDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, singleSide
     const hingeX = isLeftHinge ? (cx - w / 2 + gap / 2) : (cx + w / 2 - gap / 2);
 
     pivot.position.set(hingeX, y0 + h / 2, frontZ);
-    const doorMesh = buildDoorMeshGroup(dw, dh, doorStyle, false, isLeftHinge ? 'left' : 'right');
+    const doorMesh = buildDoorMeshGroup(dw, dh, doorStyle, false, isLeftHinge ? 'left' : 'right', isUpper);
     doorMesh.position.x = isLeftHinge ? (dw / 2) : (-dw / 2);
     pivot.add(doorMesh);
     parent.add(pivot);
@@ -164,7 +172,7 @@ function addLiftSingleDoor(parent, w, h, cx, y0, frontZ, doorStyle, gap, targetK
 
   const pivot = new THREE.Group();
   pivot.position.set(cx, y0 + h - gap / 2, frontZ);
-  const doorMesh = buildDoorMeshGroup(dw, dh, doorStyle, false, 'bottom');
+  const doorMesh = buildDoorMeshGroup(dw, dh, doorStyle, false, 'bottom', true);
   doorMesh.position.y = -dh / 2;
   pivot.add(doorMesh);
   parent.add(pivot);
@@ -180,13 +188,13 @@ function addLiftBifoldDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, target
 
   const topPivot = new THREE.Group();
   topPivot.position.set(cx, y0 + h - gap / 2, frontZ);
-  const topDoor = buildDoorMeshGroup(dw, ph, doorStyle, false, 'none');
+  const topDoor = buildDoorMeshGroup(dw, ph, doorStyle, false, 'none', true);
   topDoor.position.y = -ph / 2;
   topPivot.add(topDoor);
 
   const midPivot = new THREE.Group();
   midPivot.position.set(0, -ph - gap, 0);
-  const botDoor = buildDoorMeshGroup(dw, ph, doorStyle, false, 'bottom');
+  const botDoor = buildDoorMeshGroup(dw, ph, doorStyle, false, 'bottom', true);
   botDoor.position.y = -ph / 2;
   midPivot.add(botDoor);
 
@@ -202,15 +210,16 @@ function addSlidingDoors(parent, w, h, cx, y0, frontZ, doorStyle, targetKey = ''
   if (h <= 0.08 || w <= 0.24) return;
   const trackH = 0.016, doorH = h - trackH * 2, panelW = w / 2 + 0.015;
   const initP = isTargetOpen(targetKey) ? 1 : 0;
+  const isUpper = targetKey.endsWith('-upper') || y0 > 1.25;
 
   addBox(parent, w, trackH, 0.044, cx, y0 + trackH / 2, frontZ + 0.02, mats.metal);
   addBox(parent, w, trackH, 0.044, cx, y0 + h - trackH / 2, frontZ + 0.02, mats.metal);
 
-  const leftPanel = buildDoorMeshGroup(panelW, doorH, doorStyle, false, 'right');
+  const leftPanel = buildDoorMeshGroup(panelW, doorH, doorStyle, false, 'right', isUpper);
   leftPanel.position.set(cx - w / 2 + panelW / 2, y0 + h / 2, frontZ + 0.002);
   parent.add(leftPanel);
 
-  const rightPanel = buildDoorMeshGroup(panelW, doorH, doorStyle, false, 'left');
+  const rightPanel = buildDoorMeshGroup(panelW, doorH, doorStyle, false, 'left', isUpper);
   const baseX = cx + w / 2 - panelW / 2;
   const slideDist = -(w - panelW - 0.015);
   rightPanel.position.set(baseX + initP * slideDist, y0 + h / 2, frontZ + 0.025);
@@ -238,7 +247,7 @@ function addDrawerStack(parent, w, totH, D, cx, y0, backZ, count, T, gap, target
     drGroup.position.set(cx, cy, baseZ + initP * maxSlide);
 
     if (state.showDoors || recessed) {
-      drGroup.add(buildDoorMeshGroup(frontW, dh - gap, 'door', true, recessed ? 'none' : 'center'));
+      drGroup.add(buildDoorMeshGroup(frontW, dh - gap, 'door', true, recessed ? 'none' : 'center', false));
     }
 
     const sideH = Math.min(dh - 0.035, 0.14);
