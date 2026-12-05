@@ -1,4 +1,4 @@
-// ==================== [FIREBASE KURULUMU & BULUT KAYIT MOTORU] ====================
+// ==================== [FIREBASE KURULUMU & BULUT KAYIT / GÜNCELLEME MOTORU] ====================
 const firebaseConfig = {
   apiKey: "AIzaSyDE2qYZ5jC--vmK5hijIJ1sQfxWYWaf-jc",
   authDomain: "panda-mobilya.firebaseapp.com",
@@ -10,6 +10,8 @@ const firebaseConfig = {
 };
 
 let db = null;
+window.activeProjectCode = null;
+
 try {
   if (typeof firebase !== 'undefined') {
     if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -40,46 +42,75 @@ function captureSmallThumbnail() {
   }
 }
 
+function buildCurrentSummary() {
+  const p = CATEGORY_PRESETS[state.category];
+  const actualW = getSectionWidthsCm().reduce((a, b) => a + b, 0);
+  return {
+    category: state.category,
+    categoryTitle: p.title,
+    wallShape: state.wallShape,
+    widthCm: actualW,
+    heightCm: state.height,
+    depthCm: state.depth,
+    colorName: SURFACE_TEXTURES[state.textureKey]?.name || '',
+    materialName: DOOR_MATERIALS[state.doorMaterial]?.name || '',
+    profileName: DOOR_PROFILES[state.doorProfile]?.name || '',
+    estimatedPrice: calculateLivePrice()
+  };
+}
+
 async function saveProjectToCloud(customerInfo) {
   if (!db) throw new Error('Veritabanı bağlantısı kurulamadı.');
 
-  const code = generateProjectCode();
-  const p = CATEGORY_PRESETS[state.category];
-  const actualW = getSectionWidthsCm().reduce((a, b) => a + b, 0);
-  const price = calculateLivePrice();
+  const isUpdate = !!window.activeProjectCode;
+  const code = isUpdate ? window.activeProjectCode : generateProjectCode();
+  const summary = buildCurrentSummary();
   const thumbnail = captureSmallThumbnail();
 
-  const docData = {
-    code,
-    status: 'yeni',
-    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-    customer: {
-      name: customerInfo.name.trim(),
-      phone: customerInfo.phone.trim(),
-      city: customerInfo.city.trim(),
-      note: customerInfo.note.trim()
-    },
-    summary: {
-      category: state.category,
-      categoryTitle: p.title,
-      wallShape: state.wallShape,
-      widthCm: actualW,
-      heightCm: state.height,
-      depthCm: state.depth,
-      colorName: SURFACE_TEXTURES[state.textureKey]?.name || '',
-      materialName: DOOR_MATERIALS[state.doorMaterial]?.name || '',
-      profileName: DOOR_PROFILES[state.doorProfile]?.name || '',
-      estimatedPrice: price
-    },
-    stateJson: getStateSnapshot(),
-    thumbnail
-  };
-
-  await db.collection('projeler').doc(code).set(docData);
+  if (isUpdate) {
+    await db.collection('projeler').doc(code).update({
+      status: 'guncellendi',
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      summary,
+      stateJson: getStateSnapshot(),
+      thumbnail
+    });
+  } else {
+    await db.collection('projeler').doc(code).set({
+      code,
+      status: 'yeni',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      customer: {
+        name: customerInfo.name.trim(),
+        phone: customerInfo.phone.trim(),
+        city: customerInfo.city.trim(),
+        note: customerInfo.note.trim()
+      },
+      summary,
+      stateJson: getStateSnapshot(),
+      thumbnail
+    });
+    window.activeProjectCode = code;
+  }
 
   const baseUrl = window.location.origin + window.location.pathname;
   const shareUrl = `${baseUrl}?proje=${code}`;
-  return { code, shareUrl, summary: docData.summary };
+  return { code, shareUrl, summary, isUpdate };
+}
+
+async function updateActiveProjectQuick() {
+  if (!db || !window.activeProjectCode) return false;
+  const summary = buildCurrentSummary();
+  const thumbnail = captureSmallThumbnail();
+
+  await db.collection('projeler').doc(window.activeProjectCode).update({
+    status: 'guncellendi',
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    summary,
+    stateJson: getStateSnapshot(),
+    thumbnail
+  });
+  return { code: window.activeProjectCode, summary };
 }
 
 async function loadProjectFromUrl() {
@@ -88,17 +119,19 @@ async function loadProjectFromUrl() {
   if (!code || !db) return false;
 
   try {
-    const snap = await db.collection('projeler').doc(code.trim()).get();
+    const cleanCode = code.trim();
+    const snap = await db.collection('projeler').doc(cleanCode).get();
     if (!snap.exists) {
-      showSaveToast(`⚠️ #${code} projesi bulunamadı`, true);
+      showSaveToast(`⚠️ #${cleanCode} projesi bulunamadı`, true);
       return false;
     }
     const data = snap.data();
     if (data.stateJson) {
+      window.activeProjectCode = cleanCode;
       applyStateSnapshot(data.stateJson);
       updateAll(true);
       resetCameraView('angle');
-      showSaveToast(`📂 #${code} projesi yüklendi`);
+      showSaveToast(`📂 #${cleanCode} yüklendi`);
       return true;
     }
   } catch (err) {
