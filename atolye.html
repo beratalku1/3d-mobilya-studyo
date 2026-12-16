@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panda Mobilya | Atölye Üretim & İş Emri Paneli</title>
+  <title>Panda Mobilya | Atölye Üretim & Plaka Optimizasyon Paneli</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -30,38 +30,40 @@
     .tabular { font-variant-numeric: tabular-nums; }
     @media print {
       @page { margin: 10mm; size: A4 portrait; }
-      html, body, #appView, main, #detailView {
+      html, body, #appView, main, #detailView, #view-orders, #view-optimizer {
         background: #ffffff !important; color: #111827 !important;
         height: auto !important; min-height: 0 !important; overflow: visible !important;
       }
-      * { background-color: transparent !important; color: #111827 !important; box-shadow: none !important; text-shadow: none !important; border-color: #d1d5db !important; }
       .no-print { display: none !important; }
       .print-only { display: block !important; }
       .print-section { display: block !important; page-break-inside: avoid; }
-      .print-card { border: 1px solid #9ca3af !important; border-radius: 6px !important; padding: 10px !important; }
+      .print-card { background: #ffffff !important; color: #111827 !important; border: 1px solid #9ca3af !important; border-radius: 6px !important; padding: 10px !important; box-shadow: none !important; }
+      .print-card * { color: #111827 !important; }
+      .sheet-print-block { page-break-inside: avoid; break-inside: avoid; margin-bottom: 14px; background: #ffffff !important; border: 1px solid #9ca3af !important; padding: 10px !important; border-radius: 8px !important; }
+      .sheet-print-block h4, .sheet-print-block span, .sheet-print-block strong { color: #111827 !important; }
       table { border-collapse: collapse !important; width: 100% !important; font-size: 10.5px !important; }
-      th, td { border: 1px solid #9ca3af !important; padding: 4px 6px !important; }
+      th, td { border: 1px solid #9ca3af !important; padding: 4px 6px !important; color: #111827 !important; background: #ffffff !important; }
       th { background-color: #f3f4f6 !important; font-weight: 700 !important; }
-      select { border: none !important; appearance: none !important; -webkit-appearance: none !important; padding: 0 !important; font-weight: 700 !important; text-align: center !important; }
+      select { border: none !important; appearance: none !important; -webkit-appearance: none !important; padding: 0 !important; font-weight: 700 !important; text-align: center !important; background: transparent !important; }
     }
   </style>
 </head>
 <body class="bg-[#090c12] text-slate-100 min-h-screen font-sans antialiased">
 
-  <!-- ==================== CANLI BİLDİRİM TOAST ==================== -->
+  <!-- CANLI BİLDİRİM TOAST -->
   <div id="liveToast" class="no-print fixed top-4 right-4 z-50 hidden bg-slate-900 border border-amber-400/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 max-w-sm">
     <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping shrink-0"></span>
     <span id="liveToastMsg" class="text-xs font-semibold leading-snug"></span>
   </div>
 
-  <!-- ==================== GİRİŞ EKRANI ==================== -->
+  <!-- GİRİŞ EKRANI -->
   <div id="loginView" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_#1a2234_0%,_#090c12_70%)]">
     <form onsubmit="handleLogin(event)" class="bg-[#111622] border border-slate-800/90 rounded-2xl w-full max-w-sm p-7 space-y-5 shadow-2xl">
       <div class="flex items-center gap-3.5 pb-4 border-b border-slate-800">
         <img src="logo.jpg" alt="Panda Mobilya" onerror="this.style.display='none'" class="w-12 h-12 rounded-xl object-contain bg-white/5 border border-slate-700">
         <div>
           <h1 class="text-base font-extrabold tracking-tight text-white">PANDA ATÖLYE</h1>
-          <p class="text-[11px] text-slate-400">Üretim, Kesim & Sipariş Yönetimi</p>
+          <p class="text-[11px] text-slate-400">Üretim, Kesim & Plaka Optimizasyonu</p>
         </div>
       </div>
       <div class="space-y-3">
@@ -81,29 +83,37 @@
     </form>
   </div>
 
-  <!-- ==================== ANA ATÖLYE PANELİ ==================== -->
+  <!-- ANA ATÖLYE PANELİ -->
   <div id="appView" class="hidden min-h-screen flex flex-col">
-    <!-- ÜST BAR -->
-    <header class="no-print h-14 bg-[#101520] border-b border-slate-800/90 px-4 flex items-center justify-between gap-3 shrink-0">
+    <header class="no-print h-14 bg-[#101520] border-b border-slate-800/90 px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-3">
         <img src="logo.jpg" alt="Panda" onerror="this.style.display='none'" class="w-8 h-8 rounded-lg object-contain border border-slate-700">
-        <div>
+        <div class="hidden sm:block">
           <span class="font-extrabold text-sm tracking-tight text-white block leading-none">PANDA ATÖLYE</span>
           <span class="text-[10px] text-emerald-400 font-medium inline-flex items-center gap-1 mt-0.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Canlı Senkronizasyon Aktif
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Canlı Senkronizasyon
           </span>
         </div>
+
+        <nav class="flex items-center bg-[#090c12] p-1 rounded-xl border border-slate-800 ml-1">
+          <button id="wtab-orders" onclick="switchWorkspace('orders')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950">
+            📦 Müşteri Dolapları
+          </button>
+          <button id="wtab-optimizer" onclick="switchWorkspace('optimizer')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">
+            📐 Plaka Optimizasyonu
+          </button>
+        </nav>
       </div>
+
       <div class="flex items-center gap-2">
-        <span id="projectCountBadge" class="hidden sm:inline-flex text-[11px] bg-slate-800/90 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-semibold">0 Sipariş</span>
-        <a href="index.html" target="_blank" class="hidden md:inline-flex bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 transition">Vitrin</a>
-        <a href="studyo.html" target="_blank" class="bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 transition">3D Stüdyo</a>
+        <span id="projectCountBadge" class="hidden md:inline-flex text-[11px] bg-slate-800/90 border border-slate-700 text-slate-300 px-2.5 py-1 rounded-lg font-semibold">0 Sipariş</span>
+        <a href="studyo.html" target="_blank" class="hidden sm:inline-flex bg-slate-800/80 hover:bg-slate-700 border border-slate-700/80 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-200 transition">3D Stüdyo</a>
         <button onclick="handleLogout()" class="bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 px-3 py-1.5 rounded-lg text-xs font-semibold transition">Çıkış</button>
       </div>
     </header>
 
-    <div class="flex-1 flex flex-col lg:flex-row min-h-0">
-      <!-- SOL SİDEBAR: ARAMA, FİLTRE VE SİPARİŞ KUYRUĞU -->
+    <!-- SEKME A: MÜŞTERİ SİPARİŞLERİ & İŞ EMRİ -->
+    <div id="view-orders" class="flex-1 flex flex-col lg:flex-row min-h-0">
       <aside class="no-print w-full lg:w-[350px] bg-[#0e121c] border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col max-h-[44vh] lg:max-h-[calc(100vh-3.5rem)] shrink-0">
         <div class="p-3 border-b border-slate-800/80 space-y-2.5">
           <div class="relative">
@@ -116,7 +126,6 @@
         <div id="projectsList" class="flex-1 overflow-y-auto p-2.5 space-y-2"></div>
       </aside>
 
-      <!-- SAĞ ANA ÇALIŞMA ALANI -->
       <main class="flex-1 overflow-y-auto bg-[#090c12] p-4 sm:p-6">
         <div id="emptyState" class="h-full min-h-[50vh] flex flex-col items-center justify-center text-slate-500 gap-2">
           <span class="text-3xl opacity-50">📐</span>
@@ -124,21 +133,16 @@
         </div>
 
         <div id="detailView" class="hidden max-w-6xl mx-auto space-y-5">
-
-          <!-- YAZDIRMA BAŞLIĞI (SADECE PDF ÇIKTISINDA GÖRÜNÜR) -->
           <div class="hidden print-only border-b-2 border-black pb-3 mb-4">
             <div class="flex justify-between items-end">
               <div>
                 <h1 class="text-xl font-extrabold">PANDA MOBİLYA — ATÖLYE İŞ EMRİ & KESİM LİSTESİ</h1>
                 <p id="printMetaLine" class="text-xs mt-1"></p>
               </div>
-              <div class="text-right text-xs">
-                <strong id="printDateLine"></strong>
-              </div>
+              <div class="text-right text-xs"><strong id="printDateLine"></strong></div>
             </div>
           </div>
 
-          <!-- ÜST PROJE BAŞLIK KARTI -->
           <div class="print-card bg-[#111622] border border-slate-800 rounded-2xl p-4 sm:p-5 grid lg:grid-cols-12 gap-5 items-center">
             <div class="lg:col-span-8 space-y-3">
               <div class="flex flex-wrap items-center gap-2.5">
@@ -151,7 +155,6 @@
               <div id="detCustomerLine" class="text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1"></div>
               <div id="detSpecsLine" class="text-[11px] text-slate-400"></div>
 
-              <!-- DURUM, KİLİT & HIZLI AKSİYONLAR -->
               <div class="no-print flex flex-wrap items-center gap-2 pt-1">
                 <select id="detStatus" onchange="updateProjectStatus(this.value)"
                   class="bg-[#1a2234] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-amber-300 outline-none focus:border-amber-400 cursor-pointer">
@@ -164,6 +167,7 @@
                 </select>
 
                 <button id="detLockBtn" onclick="toggleCustomerLock()" class="px-3 py-1.5 rounded-lg text-xs font-bold border transition"></button>
+                <button onclick="sendCurrentProjectToOptimizer()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">📐 Kesim Planı Çıkar</button>
                 <a id="detOpen3DBtn" href="#" target="_blank" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-bold transition">3D Modeli Aç</a>
                 <a id="detWaBtn" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">WhatsApp</a>
                 <button onclick="exportCutListCSV()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">Excel (CSV)</button>
@@ -178,19 +182,15 @@
             </div>
           </div>
 
-          <!-- KPI ÖZET KARTLARI -->
           <div id="bomSummaryGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
 
-          <!-- DETAY SEKMELERİ -->
           <div class="no-print flex items-center gap-1 border-b border-slate-800">
             <button onclick="setDetailTab('cutlist')"  id="dtab-cutlist"  class="px-4 py-2.5 text-xs font-bold border-b-2 border-amber-400 text-amber-400">🪚 Kesim Listesi (mm)</button>
             <button onclick="setDetailTab('hardware')" id="dtab-hardware" class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white">🔩 Hırdavat & Fiyat</button>
             <button onclick="setDetailTab('notes')"    id="dtab-notes"    class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-400 hover:text-white">📝 Müşteri & Atölye Notları</button>
           </div>
 
-          <!-- SEKME 1: KESİM LİSTESİ & TOLERANS AYARLARI -->
           <section id="dpanel-cutlist" class="print-section space-y-3">
-            <!-- Atölye Kesim Tolerans Ayarları -->
             <div class="no-print bg-[#111622] border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div class="flex flex-wrap items-center gap-3">
                 <label class="flex items-center gap-1.5">
@@ -244,7 +244,6 @@
             </div>
           </section>
 
-          <!-- SEKME 2: HIRDAVAT & FİYAT DETAYI -->
           <section id="dpanel-hardware" class="hidden grid md:grid-cols-2 gap-4">
             <div class="bg-[#111622] border border-slate-800 rounded-2xl p-5 space-y-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Hırdavat & Aksesuar Listesi</h3>
@@ -267,7 +266,6 @@
             </div>
           </section>
 
-          <!-- SEKME 3: MÜŞTERİ, ZAMAN ÇİZELGESİ & ATÖLYE NOTU -->
           <section id="dpanel-notes" class="hidden grid md:grid-cols-2 gap-4">
             <div class="bg-[#111622] border border-slate-800 rounded-2xl p-5 space-y-3">
               <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Müşteri Bilgileri & Revizyon Geçmişi</h3>
@@ -280,15 +278,121 @@
               <button onclick="saveWorkshopMeta()" class="bg-sky-600 hover:bg-sky-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition">Notu Kaydet</button>
             </div>
           </section>
+        </div>
+      </main>
+    </div>
 
+    <!-- SEKME B: BAĞIMSIZ PLAKA OPTİMİZASYONU -->
+    <div id="view-optimizer" class="hidden flex-1 flex flex-col lg:flex-row min-h-0">
+      <aside class="no-print w-full lg:w-[390px] bg-[#0e121c] border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col lg:max-h-[calc(100vh-3.5rem)] shrink-0">
+        <div class="p-3.5 border-b border-slate-800 space-y-3">
+          <div>
+            <label class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block mb-1">Veri Kaynağı (Sipariş veya Serbest)</label>
+            <div class="flex gap-1.5">
+              <select id="optProjectSelect" onchange="loadProjectIntoOptimizer(this.value)" class="flex-1 bg-[#161c2a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none focus:border-amber-400"></select>
+              <button onclick="clearOptimizerParts()" title="Serbest boş liste aç" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-300">Temizle</button>
+            </div>
+          </div>
+
+          <div class="bg-[#131826] border border-slate-800 rounded-xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-slate-300">Plaka & Testere Ayarları</span>
+              <div class="flex gap-1">
+                <button onclick="setSheetPreset(2800,2100)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold">280×210</button>
+                <button onclick="setSheetPreset(3660,1830)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold">366×183</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <label class="block">
+                <span class="text-[10px] text-slate-400 block mb-0.5">Plaka Boyu (mm)</span>
+                <input id="optSheetL" type="number" value="2800" min="1000" max="4200" step="10" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-300 font-bold">
+              </label>
+              <label class="block">
+                <span class="text-[10px] text-slate-400 block mb-0.5">Plaka Eni (mm)</span>
+                <input id="optSheetW" type="number" value="2100" min="1000" max="2500" step="10" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-300 font-bold">
+              </label>
+              <label class="block">
+                <span class="text-[10px] text-slate-400 block mb-0.5">Kenar Temizleme (mm)</span>
+                <input id="optTrim" type="number" value="10" min="0" max="30" step="1" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-rose-300 font-bold">
+              </label>
+              <label class="block">
+                <span class="text-[10px] text-slate-400 block mb-0.5">Testere Payı / Kerf (mm)</span>
+                <input id="optKerf" type="number" value="4" min="0" max="12" step="0.5" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-sky-300 font-bold">
+              </label>
+            </div>
+            <label class="block text-xs">
+              <span class="text-[10px] text-slate-400 block mb-0.5">Doku / Su Yolu (90° Döndürme)</span>
+              <select id="optGrainMode" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white">
+                <option value="auto" selected>Otomatik (Ahşap kapak kilitli, düz/gövde serbest)</option>
+                <option value="free">Tam Serbest (En düşük fire için 90° döndür)</option>
+                <option value="locked">Su Yolu Sabit (Hiçbir parçayı döndürme)</option>
+              </select>
+            </label>
+            <p id="optNetAreaHint" class="text-[10px] text-slate-400">Net kesim alanı: <strong class="text-white font-mono">2780 × 2080 mm</strong></p>
+          </div>
+
+          <form onsubmit="addManualOptimizerPart(event)" class="bg-[#131826] border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <span class="text-[10px] font-bold uppercase text-emerald-400 block">+ Manuel Parça Ekle</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="manName" required type="text" placeholder="Parça adı (Örn: Yan Dikme)" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+              <input id="manMat" type="text" value="18mm Gövde (MDFlam)" placeholder="Malzeme" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200">
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <input id="manL" required type="number" min="40" max="3600" placeholder="Boy mm" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-amber-300">
+              <input id="manW" required type="number" min="40" max="2400" placeholder="En mm" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-amber-300">
+              <input id="manQty" required type="number" min="1" max="99" value="2" placeholder="Adet" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white">
+              <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold">Ekle</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="px-3.5 py-2 bg-[#0b0e16] border-b border-slate-800 flex justify-between items-center text-[11px] font-bold text-slate-400">
+          <span>Kesilecek Parçalar</span>
+          <span id="optPartsCount" class="text-amber-400">0 satır</span>
+        </div>
+        <div id="optPartsList" class="flex-1 overflow-y-auto p-2.5 space-y-1.5 max-h-[30vh] lg:max-h-none"></div>
+      </aside>
+
+      <main class="flex-1 overflow-y-auto bg-[#090c12] p-4 sm:p-6">
+        <div class="max-w-6xl mx-auto space-y-5">
+          <div class="hidden print-only border-b-2 border-black pb-2 mb-3">
+            <h1 class="text-lg font-extrabold">PANDA MOBİLYA — 2D PLAKA KESİM OPTİMİZASYON ŞEMASI</h1>
+            <p id="optPrintMeta" class="text-xs mt-1"></p>
+          </div>
+
+          <div class="no-print flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="optActiveTitle" class="text-base font-extrabold text-white">Plaka Kesim Optimizasyonu</h2>
+              <p id="optActiveSub" class="text-xs text-slate-400">2800×2100 mm plaka • 10 mm kenar temizleme • 4 mm testere payı • Giyotin kesim</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="runOptimizerUI()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-2 rounded-xl text-xs font-extrabold transition">🔄 Yeniden Hesapla</button>
+              <button onclick="exportOptimizerCLO()" class="bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition">📥 CutList Optimizer CSV</button>
+              <button onclick="window.print()" class="bg-slate-700 hover:bg-slate-600 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition">🖨️ Şemayı Yazdır (PDF)</button>
+            </div>
+          </div>
+
+          <div id="optKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div id="optUnplacedWarn" class="hidden bg-rose-500/15 border border-rose-500/40 rounded-xl p-3.5 text-xs text-rose-200 space-y-1"></div>
+
+          <div class="no-print flex flex-wrap items-center gap-4 text-[11px] text-slate-400 bg-[#111622] border border-slate-800 rounded-xl px-3.5 py-2">
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-200 border border-slate-900"></span> Kesilecek Parça</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 bg-red-600 rounded"></span> PVC Bantlı Kenar</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0 border-t-2 border-dashed border-red-500"></span> 10 mm Kenar Temizleme</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-300 border border-dashed border-slate-500"></span> Kullanılabilir Artık (≥20×20 cm)</span>
+            <span><strong class="text-slate-200">↻</strong> = 90° Döndürüldü</span>
+          </div>
+
+          <div id="optSheetsContainer" class="space-y-6"></div>
         </div>
       </main>
     </div>
   </div>
 
-  <script src="presets.js"></script>
-  <script src="firebase-db.js"></script>
-  <script src="cutlist.js"></script>
+  <script src="presets.js?v=7"></script>
+  <script src="firebase-db.js?v=7"></script>
+  <script src="cutlist.js?v=7"></script>
+  <script src="optimizer.js?v=7"></script>
   <script>
     const auth = firebase.auth();
     let allProjects = [];
@@ -300,6 +404,11 @@
     let isInitialSnap = true;
     let toastTimer = null;
 
+    let activeWorkspace = 'orders';
+    let optimizerParts = [];
+    let optimizerSourceLabel = 'Serbest Liste';
+    let lastOptResult = null;
+
     const STATUS_META = {
       yeni:        { label: 'Yeni',        cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' },
       guncellendi: { label: 'Güncellendi', cls: 'bg-orange-500/20 text-orange-300 border-orange-500/40' },
@@ -308,6 +417,11 @@
       uretimde:    { label: 'Üretimde',    cls: 'bg-purple-500/15 text-purple-300 border-purple-500/30' },
       teslim:      { label: 'Teslim',      cls: 'bg-slate-600/25 text-slate-300 border-slate-500/30' }
     };
+
+    function checkLocked(p) {
+      if (typeof isProjectLockedData === 'function') return isProjectLockedData(p);
+      return !!p && (!!p.customerLocked || ['onaylandi', 'uretimde', 'teslim'].includes(p.status));
+    }
 
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -327,6 +441,250 @@
       toastTimer = setTimeout(() => box.classList.add('hidden'), 4500);
     }
 
+    // ÇALIŞMA ALANI GEÇİŞİ & OPTİMİZASYON
+    function switchWorkspace(mode) {
+      activeWorkspace = mode;
+      document.getElementById('view-orders').classList.toggle('hidden', mode !== 'orders');
+      document.getElementById('view-optimizer').classList.toggle('hidden', mode !== 'optimizer');
+
+      const onCls = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-amber-400 text-slate-950';
+      const offCls = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
+      document.getElementById('wtab-orders').className = mode === 'orders' ? onCls : offCls;
+      document.getElementById('wtab-optimizer').className = mode === 'optimizer' ? onCls : offCls;
+
+      if (mode === 'optimizer') {
+        syncOptimizerProjectDropdown();
+        if (optimizerParts.length === 0 && selectedProjectId) loadProjectIntoOptimizer(selectedProjectId);
+        else { renderOptimizerPartsList(); runOptimizerUI(); }
+      }
+    }
+
+    function sendCurrentProjectToOptimizer() {
+      if (!selectedProjectId || !currentCutResult) return;
+      const p = allProjects.find(x => x.id === selectedProjectId);
+      optimizerParts = currentCutResult.parts.map(pt => ({ ...pt }));
+      optimizerSourceLabel = p ? `#${p.code || p.id} — ${p.customer?.name || 'Müşteri'} (${p.summary?.categoryTitle || ''})` : 'Seçili Sipariş';
+      switchWorkspace('optimizer');
+      const sel = document.getElementById('optProjectSelect');
+      if (sel) sel.value = selectedProjectId;
+      renderOptimizerPartsList();
+      runOptimizerUI();
+    }
+
+    function syncOptimizerProjectDropdown() {
+      const sel = document.getElementById('optProjectSelect');
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="__manual__">✍️ Serbest / Manuel Liste</option>` +
+        allProjects.map(p => `<option value="${esc(p.id)}">#${esc(p.code || p.id)} — ${esc(p.customer?.name || 'İsimsiz')} (${p.summary?.widthCm || 0}×${p.summary?.heightCm || 0})</option>`).join('');
+      if (prev && (prev === '__manual__' || allProjects.some(p => p.id === prev))) sel.value = prev;
+    }
+
+    function loadProjectIntoOptimizer(projId) {
+      if (projId === '__manual__') {
+        optimizerSourceLabel = 'Serbest / Manuel Kesim Listesi';
+        renderOptimizerPartsList();
+        runOptimizerUI();
+        return;
+      }
+      const p = allProjects.find(x => x.id === projId);
+      if (!p) return;
+      const parsedState = JSON.parse(p.stateJson || '{}');
+      const cut = generateCutListFromState(parsedState, getCurrentCutOpts());
+      optimizerParts = cut.parts.map(pt => ({ ...pt }));
+      optimizerSourceLabel = `#${p.code || p.id} — ${p.customer?.name || 'Müşteri'} (${p.summary?.categoryTitle || ''})`;
+      renderOptimizerPartsList();
+      runOptimizerUI();
+    }
+
+    function setSheetPreset(L, W) {
+      document.getElementById('optSheetL').value = L;
+      document.getElementById('optSheetW').value = W;
+      runOptimizerUI();
+    }
+
+    function clearOptimizerParts() {
+      optimizerParts = [];
+      optimizerSourceLabel = 'Serbest / Manuel Kesim Listesi';
+      const sel = document.getElementById('optProjectSelect');
+      if (sel) sel.value = '__manual__';
+      renderOptimizerPartsList();
+      runOptimizerUI();
+    }
+
+    function addManualOptimizerPart(e) {
+      e.preventDefault();
+      optimizerParts.push({
+        name: document.getElementById('manName').value.trim(),
+        material: document.getElementById('manMat').value.trim() || '18mm Gövde (MDFlam)',
+        lenMm: parseInt(document.getElementById('manL').value, 10),
+        widMm: parseInt(document.getElementById('manW').value, 10),
+        qty: parseInt(document.getElementById('manQty').value, 10) || 1,
+        bandLen: 1,
+        bandWid: 0,
+        note: 'Manuel'
+      });
+      document.getElementById('manName').value = '';
+      document.getElementById('manL').value = '';
+      document.getElementById('manW').value = '';
+      renderOptimizerPartsList();
+      runOptimizerUI();
+    }
+
+    function removeOptimizerPart(idx) {
+      optimizerParts.splice(idx, 1);
+      renderOptimizerPartsList();
+      runOptimizerUI();
+    }
+
+    function changeOptPartQty(idx, delta) {
+      if (!optimizerParts[idx]) return;
+      optimizerParts[idx].qty = Math.max(1, (optimizerParts[idx].qty || 1) + delta);
+      renderOptimizerPartsList();
+      runOptimizerUI();
+    }
+
+    function renderOptimizerPartsList() {
+      const list = document.getElementById('optPartsList');
+      const totalPcs = optimizerParts.reduce((a, b) => a + (b.qty || 1), 0);
+      document.getElementById('optPartsCount').textContent = `${optimizerParts.length} satır • ${totalPcs} parça`;
+
+      if (!optimizerParts.length) {
+        list.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">Yukarıdan bir sipariş seçin veya manuel parça ekleyin.</p>`;
+        return;
+      }
+
+      list.innerHTML = optimizerParts.map((pt, i) => `
+        <div class="bg-[#131826] border border-slate-800 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <div class="font-semibold text-slate-100 truncate"><span class="text-amber-400 font-mono">#${i + 1}</span> ${esc(pt.name)}</div>
+            <div class="text-[10px] text-slate-400 truncate">${esc(pt.material)} • <strong class="font-mono text-amber-300">${pt.lenMm}×${pt.widMm}</strong> mm</div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="changeOptPartQty(${i}, -1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 font-bold">-</button>
+            <span class="w-6 text-center font-mono font-bold text-white">${pt.qty}</span>
+            <button onclick="changeOptPartQty(${i}, 1)" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 font-bold">+</button>
+            <button onclick="removeOptimizerPart(${i})" class="ml-1 text-rose-400 hover:text-rose-300 px-1 font-bold">✕</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function runOptimizerUI() {
+      const sheetL = parseInt(document.getElementById('optSheetL').value || '2800', 10);
+      const sheetW = parseInt(document.getElementById('optSheetW').value || '2100', 10);
+      const trim = parseInt(document.getElementById('optTrim').value || '10', 10);
+      const kerf = parseFloat(document.getElementById('optKerf').value || '4');
+      const grainMode = document.getElementById('optGrainMode').value || 'auto';
+
+      const usableW = Math.max(100, sheetL - trim * 2);
+      const usableH = Math.max(100, sheetW - trim * 2);
+      document.getElementById('optNetAreaHint').innerHTML = `Net kesim alanı: <strong class="text-white font-mono">${usableW} × ${usableH} mm</strong> (her kenar -${trim} mm)`;
+      document.getElementById('optActiveTitle').textContent = `Plaka Kesim Optimizasyonu — ${optimizerSourceLabel}`;
+      document.getElementById('optActiveSub').textContent = `${sheetL}×${sheetW} mm plaka • ${trim} mm kenar temizleme • ${kerf} mm testere payı • Giyotin kesim`;
+      document.getElementById('optPrintMeta').textContent = `${optimizerSourceLabel} | Plaka: ${sheetL}×${sheetW} mm (Net: ${usableW}×${usableH} mm, Temizleme: ${trim} mm, Kerf: ${kerf} mm) | Tarih: ${new Date().toLocaleDateString('tr-TR')}`;
+
+      if (!optimizerParts.length) {
+        lastOptResult = null;
+        document.getElementById('optKpiGrid').innerHTML = '';
+        document.getElementById('optUnplacedWarn').classList.add('hidden');
+        document.getElementById('optSheetsContainer').innerHTML = `
+          <div class="bg-[#111622] border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-sm">
+            Optimizasyon için soldan bir müşteri siparişi seçin veya manuel parça ekleyin.
+          </div>`;
+        return;
+      }
+
+      lastOptResult = optimizeCutPlan(optimizerParts, { sheetL, sheetW, trim, kerf, grainMode });
+      const s = lastOptResult.summary;
+
+      document.getElementById('optKpiGrid').innerHTML = `
+        <div class="print-card bg-[#111622] border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Gereken Toplam Plaka</span>
+          <strong class="text-2xl font-extrabold text-amber-400 tabular mt-0.5 block">${s.totalSheets} Plaka</strong>
+          <span class="text-[11px] text-slate-400">${lastOptResult.groups.length} farklı malzeme grubu</span>
+        </div>
+        <div class="print-card bg-[#111622] border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Plaka Doluluk / Verim</span>
+          <strong class="text-2xl font-extrabold text-emerald-400 tabular mt-0.5 block">%${s.overallEfficiency}</strong>
+          <span class="text-[11px] text-slate-400">${s.usedAreaM2} m² net parça alanı</span>
+        </div>
+        <div class="print-card bg-[#111622] border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Toplam Fire (Kerf + Artık)</span>
+          <strong class="text-2xl font-extrabold text-rose-400 tabular mt-0.5 block">%${s.overallWaste}</strong>
+          <span class="text-[11px] text-slate-400">${s.reusableOffcutM2} m² kullanılabilir artık</span>
+        </div>
+        <div class="print-card bg-[#111622] border border-slate-800 rounded-xl p-3.5">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Yerleştirilen Parça</span>
+          <strong class="text-2xl font-extrabold text-sky-400 tabular mt-0.5 block">${s.placedPieces} Adet</strong>
+          <span class="text-[11px] text-slate-400">${lastOptResult.unplaced.length ? `${lastOptResult.unplaced.length} parça sığmadı!` : 'Tüm parçalar sığdı ✓'}</span>
+        </div>`;
+
+      const warn = document.getElementById('optUnplacedWarn');
+      if (lastOptResult.unplaced.length > 0) {
+        warn.classList.remove('hidden');
+        warn.innerHTML = `<strong class="block text-rose-300">⚠️ Plaka ölçüsüne (${usableW}×${usableH} mm) sığmayan ${lastOptResult.unplaced.length} parça var:</strong>` +
+          lastOptResult.unplaced.map(u => `<div>• #${u.partNo} ${esc(u.name)} (${u.lenMm}×${u.widMm} mm) — ${esc(u.material)}</div>`).join('');
+      } else {
+        warn.classList.add('hidden');
+      }
+
+      let svgSeq = 0;
+      document.getElementById('optSheetsContainer').innerHTML = lastOptResult.groups.map(grp => `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <h3 class="text-sm font-extrabold text-amber-400">🪵 ${esc(grp.material)}</h3>
+            <div class="flex items-center gap-2 text-xs">
+              <span class="bg-slate-800 px-2.5 py-1 rounded-lg font-bold text-white">${grp.sheetCount} Plaka</span>
+              <span class="bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg font-bold">Doluluk %${grp.efficiency}</span>
+              <span class="bg-rose-500/15 text-rose-300 border border-rose-500/30 px-2.5 py-1 rounded-lg font-bold">Fire %${grp.wastePct}</span>
+            </div>
+          </div>
+
+          <div class="grid xl:grid-cols-2 gap-4">
+            ${grp.sheets.map(sh => {
+              svgSeq++;
+              const summaryMap = new Map();
+              sh.placed.forEach(p => {
+                const k = `#${p.partNo}|${p.name}|${p.lenMm}×${p.widMm}`;
+                summaryMap.set(k, (summaryMap.get(k) || 0) + 1);
+              });
+              const partChips = Array.from(summaryMap.entries()).map(([k, cnt]) => {
+                const [no, nm, dm] = k.split('|');
+                return `<span class="inline-block bg-[#0b0e16] border border-slate-700/80 rounded px-1.5 py-0.5 text-[10px] font-mono text-slate-300">${no} ${esc(nm)} (${dm}) ×${cnt}</span>`;
+              }).join(' ');
+
+              return `
+                <div class="sheet-print-block bg-[#111622] border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <h4 class="font-bold text-white">Plaka #${sh.sheetNo} / ${grp.sheetCount} <span class="text-slate-400 font-normal">(${sh.placed.length} parça)</span></h4>
+                    <div class="flex items-center gap-2 font-mono text-[11px]">
+                      <span class="text-emerald-400 font-bold">%${sh.efficiency} Dolu</span>
+                      <span class="text-rose-400 font-bold">%${sh.wastePct} Fire</span>
+                    </div>
+                  </div>
+                  ${renderSheetSVG(sh, lastOptResult.config, svgSeq)}
+                  <div class="flex flex-wrap gap-1 pt-1">${partChips}</div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    function exportOptimizerCLO() {
+      if (!optimizerParts.length) return;
+      const rows = [['Length', 'Width', 'Qty', 'Material', 'Label', 'Enabled']];
+      optimizerParts.forEach((pt, idx) => {
+        rows.push([pt.lenMm, pt.widMm, pt.qty || 1, pt.material, `#${idx + 1} ${pt.name}`, 'true']);
+      });
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `cutlist-optimizer-${Date.now()}.csv`;
+      a.click();
+    }
+
+    // OTURUM & CANLI SİPARİŞ SENKRONİZASYONU
     auth.onAuthStateChanged(user => {
       document.getElementById('loginView').classList.toggle('hidden', !!user);
       document.getElementById('appView').classList.toggle('hidden', !user);
@@ -351,7 +709,6 @@
 
     function handleLogout() { auth.signOut(); }
 
-    // ==================== [CANLI GERÇEK ZAMANLI DİNLEYİCİ] ====================
     function startRealtimeSync() {
       if (unsubProjects) unsubProjects();
       isInitialSnap = true;
@@ -373,6 +730,7 @@
         document.getElementById('projectCountBadge').textContent = `${allProjects.length} Sipariş`;
         renderFilterPills();
         renderProjectsList();
+        syncOptimizerProjectDropdown();
 
         if (selectedProjectId) {
           const exists = allProjects.find(p => p.id === selectedProjectId);
@@ -426,7 +784,7 @@
         const active = selectedProjectId === p.id;
         const st = p.status || 'yeni';
         const sm = STATUS_META[st] || STATUS_META.yeni;
-        const locked = isProjectLockedData(p);
+        const locked = checkLocked(p);
         const isUpdated = st === 'guncellendi';
 
         return `
@@ -492,7 +850,7 @@
       document.getElementById('detailView').classList.remove('hidden');
 
       const code = p.code || p.id;
-      const locked = isProjectLockedData(p);
+      const locked = checkLocked(p);
       document.getElementById('detCode').textContent = `#${code}`;
       document.getElementById('detTitle').textContent = `${p.summary?.categoryTitle || ''} • ${p.summary?.widthCm}×${p.summary?.heightCm}×${p.summary?.depthCm} cm`;
       document.getElementById('detStatus').value = p.status || 'yeni';
@@ -518,8 +876,7 @@
       document.getElementById('detCustomerLine').innerHTML = `
         <span><strong class="text-slate-400">Müşteri:</strong> ${esc(p.customer?.name || '-')}</span>
         <span><strong class="text-slate-400">Tel:</strong> ${esc(p.customer?.phone || '-')}</span>
-        <span><strong class="text-slate-400">Şehir:</strong> ${esc(p.customer?.city || '-')}</span>
-      `;
+        <span><strong class="text-slate-400">Şehir:</strong> ${esc(p.customer?.city || '-')}</span>`;
       document.getElementById('detSpecsLine').textContent = `${p.summary?.colorName || ''} • ${p.summary?.materialName || ''} (${p.summary?.profileName || ''}) • Kayıt: ${fmtDate(p.createdAt)}`;
 
       document.getElementById('printMetaLine').textContent = `Proje: #${code} | Müşteri: ${p.customer?.name || '-'} (${p.customer?.phone || '-'}) | ${p.summary?.categoryTitle || ''} (${p.summary?.widthCm}×${p.summary?.heightCm}×${p.summary?.depthCm} cm)`;
@@ -547,8 +904,7 @@
         <div class="pt-2 border-t border-slate-800 space-y-1 text-[11px] text-slate-400">
           <div>İlk Oluşturma: <strong class="text-slate-200">${fmtDate(p.createdAt)}</strong></div>
           <div>Son Güncelleme: <strong class="text-slate-200">${fmtDate(p.updatedAt)}</strong> (Revizyon: ${p.revCount || 0})</div>
-        </div>
-      `;
+        </div>`;
 
       recalcCurrentCutList();
     }
@@ -575,8 +931,7 @@
           <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block">Hırdavat Özeti</span>
           <strong class="text-base font-extrabold text-emerald-400 tabular mt-1 block">${t.hinges} Menteşe • ${t.slides} Ray</strong>
           <span class="text-[11px] text-slate-400">${t.handles} Kulp${t.rods ? ` • ${t.rods} Askı Borusu` : ''}</span>
-        </div>
-      `;
+        </div>`;
 
       document.getElementById('hardwareListBox').innerHTML = [
         ['Frenli Tas Menteşe', `${t.hinges} adet`],
@@ -638,9 +993,8 @@
     async function toggleCustomerLock() {
       const p = allProjects.find(x => x.id === selectedProjectId);
       if (!p) return;
-      const nextLock = !isProjectLockedData(p);
+      const nextLock = !checkLocked(p);
       const payload = { customerLocked: nextLock };
-      // Eğer kilit açılıyorsa ve durum onaylı/üretimdeyse müşterinin güncelleyebilmesi için durumu teklife çek
       if (!nextLock && ['onaylandi', 'uretimde', 'teslim'].includes(p.status)) {
         payload.status = 'teklif';
       }
