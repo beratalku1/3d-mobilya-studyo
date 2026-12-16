@@ -286,38 +286,43 @@
     <div id="view-optimizer" class="hidden flex-1 flex flex-col lg:flex-row min-h-0">
       <aside class="no-print w-full lg:w-[390px] bg-[#0e121c] border-b lg:border-b-0 lg:border-r border-slate-800/90 flex flex-col lg:max-h-[calc(100vh-3.5rem)] shrink-0">
         <div class="p-3.5 border-b border-slate-800 space-y-3">
-          <div>
-            <label class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block mb-1">Veri Kaynağı (Sipariş veya Serbest)</label>
-            <div class="flex gap-1.5">
-              <select id="optProjectSelect" onchange="loadProjectIntoOptimizer(this.value)" class="flex-1 bg-[#161c2a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none focus:border-amber-400"></select>
-              <button onclick="clearOptimizerParts()" title="Serbest boş liste aç" class="bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl text-xs font-bold text-slate-300">Temizle</button>
+          <!-- SİPARİŞ AKTARIMI (İSTEĞE BAĞLI) -->
+          <div class="space-y-1.5">
+            <label class="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">Siparişten Parça Çek (İsteğe Bağlı)</label>
+            <select id="optProjectSelect" class="w-full bg-[#161c2a] border border-slate-700 rounded-xl px-2.5 py-2 text-xs font-semibold text-white outline-none focus:border-amber-400"></select>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="applyOrderToOptimizer(false)" class="bg-amber-400 hover:bg-amber-300 text-slate-950 py-1.5 rounded-lg text-[11px] font-extrabold transition">Siparişi Uygula</button>
+              <button onclick="applyOrderToOptimizer(true)" title="Mevcut listenin üstüne ekler (2 işi aynı plakaya dizer)" class="bg-indigo-600 hover:bg-indigo-500 text-white py-1.5 rounded-lg text-[11px] font-bold transition">+ Birleştir</button>
+              <button onclick="clearOptimizerParts()" class="bg-slate-800 hover:bg-rose-600/80 text-slate-200 py-1.5 rounded-lg text-[11px] font-bold transition">Listeyi Sıfırla</button>
             </div>
           </div>
 
+          <!-- PLAKA & TESTERE AYARLARI (VARSAYILAN 280x210, STANDART DIŞINA AÇIK) -->
           <div class="bg-[#131826] border border-slate-800 rounded-xl p-3 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-[11px] font-bold text-slate-300">Plaka & Testere Ayarları</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-bold text-slate-300">Plaka & Yatar Testere</span>
               <div class="flex gap-1">
-                <button onclick="setSheetPreset(2800,2100)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold">280×210</button>
-                <button onclick="setSheetPreset(3660,1830)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold">366×183</button>
+                <button onclick="setSheetPreset(2800, 2100, 10)" class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold">280×210</button>
+                <button onclick="setSheetPreset(3660, 1830, 10)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-bold">366×183</button>
+                <button onclick="setSheetPreset(1200, 800, 0)" title="Standart dışı artık parça için temizlemeyi 0 yapar" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-[10px] font-bold">Artık</button>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-2 text-xs">
               <label class="block">
                 <span class="text-[10px] text-slate-400 block mb-0.5">Plaka Boyu (mm)</span>
-                <input id="optSheetL" type="number" value="2800" min="1000" max="4200" step="10" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-300 font-bold">
+                <input id="optSheetL" type="number" value="2800" min="200" max="4200" step="10" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-300 font-bold">
               </label>
               <label class="block">
                 <span class="text-[10px] text-slate-400 block mb-0.5">Plaka Eni (mm)</span>
-                <input id="optSheetW" type="number" value="2100" min="1000" max="2500" step="10" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-300 font-bold">
+                <input id="optSheetW" type="number" value="2100" min="200" max="2500" step="10" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-amber-300 font-bold">
               </label>
               <label class="block">
                 <span class="text-[10px] text-slate-400 block mb-0.5">Kenar Temizleme (mm)</span>
                 <input id="optTrim" type="number" value="10" min="0" max="30" step="1" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-rose-300 font-bold">
               </label>
               <label class="block">
-                <span class="text-[10px] text-slate-400 block mb-0.5">Testere Payı / Kerf (mm)</span>
-                <input id="optKerf" type="number" value="4" min="0" max="12" step="0.5" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-sky-300 font-bold">
+                <span class="text-[10px] text-slate-400 block mb-0.5">Bıçak Kalınlığı / Kerf (mm)</span>
+                <input id="optKerf" type="number" value="4" min="0" max="12" step="0.1" onchange="runOptimizerUI()" class="w-full bg-[#0b0e16] border border-slate-700 rounded-lg px-2.5 py-1.5 font-mono text-sky-300 font-bold">
               </label>
             </div>
             <label class="block text-xs">
@@ -331,10 +336,11 @@
             <p id="optNetAreaHint" class="text-[10px] text-slate-400">Net kesim alanı: <strong class="text-white font-mono">2780 × 2080 mm</strong></p>
           </div>
 
+          <!-- MANUEL SERBEST PARÇA EKLEME -->
           <form onsubmit="addManualOptimizerPart(event)" class="bg-[#131826] border border-slate-800 rounded-xl p-2.5 space-y-2">
-            <span class="text-[10px] font-bold uppercase text-emerald-400 block">+ Manuel Parça Ekle</span>
+            <span class="text-[10px] font-bold uppercase text-emerald-400 block">+ Kendi Parçanı Ekle (Serbest)</span>
             <div class="grid grid-cols-2 gap-1.5">
-              <input id="manName" required type="text" placeholder="Parça adı (Örn: Yan Dikme)" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
+              <input id="manName" required type="text" placeholder="Parça adı (Örn: Raf)" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white">
               <input id="manMat" type="text" value="18mm Gövde (MDFlam)" placeholder="Malzeme" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-200">
             </div>
             <div class="grid grid-cols-4 gap-1.5">
@@ -342,6 +348,16 @@
               <input id="manW" required type="number" min="40" max="2400" placeholder="En mm" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-amber-300">
               <input id="manQty" required type="number" min="1" max="99" value="2" placeholder="Adet" class="bg-[#0b0e16] border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono text-white">
               <button type="submit" class="bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold">Ekle</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[10px] text-slate-400">
+              <label class="flex items-center justify-between bg-[#0b0e16] border border-slate-800 rounded-lg px-2 py-1">
+                <span>Boy Bandı</span>
+                <select id="manBandL" class="bg-transparent text-sky-300 font-bold outline-none"><option value="0">0</option><option value="1" selected>1</option><option value="2">2</option></select>
+              </label>
+              <label class="flex items-center justify-between bg-[#0b0e16] border border-slate-800 rounded-lg px-2 py-1">
+                <span>En Bandı</span>
+                <select id="manBandW" class="bg-transparent text-sky-300 font-bold outline-none"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option></select>
+              </label>
             </div>
           </form>
         </div>
@@ -442,6 +458,30 @@
     }
 
     // ÇALIŞMA ALANI GEÇİŞİ & OPTİMİZASYON
+    const OPT_STORAGE_KEY = 'panda_opt_free_parts_v1';
+
+    function persistOptParts() {
+      try {
+        localStorage.setItem(OPT_STORAGE_KEY, JSON.stringify({
+          label: optimizerSourceLabel,
+          parts: optimizerParts
+        }));
+      } catch (e) {}
+    }
+
+    function restoreOptPartsIfEmpty() {
+      if (optimizerParts.length > 0) return;
+      try {
+        const raw = localStorage.getItem(OPT_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.parts) && parsed.parts.length > 0) {
+          optimizerParts = parsed.parts;
+          optimizerSourceLabel = parsed.label || 'Serbest Liste';
+        }
+      } catch (e) {}
+    }
+
     function switchWorkspace(mode) {
       activeWorkspace = mode;
       document.getElementById('view-orders').classList.toggle('hidden', mode !== 'orders');
@@ -454,8 +494,9 @@
 
       if (mode === 'optimizer') {
         syncOptimizerProjectDropdown();
-        if (optimizerParts.length === 0 && selectedProjectId) loadProjectIntoOptimizer(selectedProjectId);
-        else { renderOptimizerPartsList(); runOptimizerUI(); }
+        restoreOptPartsIfEmpty();
+        renderOptimizerPartsList();
+        runOptimizerUI();
       }
     }
 
@@ -463,43 +504,55 @@
       if (!selectedProjectId || !currentCutResult) return;
       const p = allProjects.find(x => x.id === selectedProjectId);
       optimizerParts = currentCutResult.parts.map(pt => ({ ...pt }));
-      optimizerSourceLabel = p ? `#${p.code || p.id} — ${p.customer?.name || 'Müşteri'} (${p.summary?.categoryTitle || ''})` : 'Seçili Sipariş';
+      optimizerSourceLabel = p ? `#${p.code || p.id} — ${p.customer?.name || 'Müşteri'}` : 'Seçili Sipariş';
+      persistOptParts();
       switchWorkspace('optimizer');
       const sel = document.getElementById('optProjectSelect');
       if (sel) sel.value = selectedProjectId;
-      renderOptimizerPartsList();
-      runOptimizerUI();
     }
 
     function syncOptimizerProjectDropdown() {
       const sel = document.getElementById('optProjectSelect');
       if (!sel) return;
       const prev = sel.value;
-      sel.innerHTML = `<option value="__manual__">✍️ Serbest / Manuel Liste</option>` +
+      sel.innerHTML = `<option value="">-- Sipariş Seçin (veya aşağıdan manuel girin) --</option>` +
         allProjects.map(p => `<option value="${esc(p.id)}">#${esc(p.code || p.id)} — ${esc(p.customer?.name || 'İsimsiz')} (${p.summary?.widthCm || 0}×${p.summary?.heightCm || 0})</option>`).join('');
-      if (prev && (prev === '__manual__' || allProjects.some(p => p.id === prev))) sel.value = prev;
+      if (prev && allProjects.some(p => p.id === prev)) sel.value = prev;
     }
 
-    function loadProjectIntoOptimizer(projId) {
-      if (projId === '__manual__') {
-        optimizerSourceLabel = 'Serbest / Manuel Kesim Listesi';
-        renderOptimizerPartsList();
-        runOptimizerUI();
-        return;
-      }
+    function applyOrderToOptimizer(appendMode = false) {
+      const projId = document.getElementById('optProjectSelect')?.value;
+      if (!projId) { showLiveToast('⚠️ Önce listeden bir sipariş seçin.'); return; }
       const p = allProjects.find(x => x.id === projId);
       if (!p) return;
       const parsedState = JSON.parse(p.stateJson || '{}');
       const cut = generateCutListFromState(parsedState, getCurrentCutOpts());
-      optimizerParts = cut.parts.map(pt => ({ ...pt }));
-      optimizerSourceLabel = `#${p.code || p.id} — ${p.customer?.name || 'Müşteri'} (${p.summary?.categoryTitle || ''})`;
+      const code = p.code || p.id;
+      const taggedParts = cut.parts.map(pt => ({
+        ...pt,
+        name: appendMode ? `[${code}] ${pt.name}` : pt.name
+      }));
+
+      if (appendMode) {
+        optimizerParts = optimizerParts.concat(taggedParts);
+        optimizerSourceLabel = optimizerSourceLabel.includes('Birleşik')
+          ? `${optimizerSourceLabel} + #${code}`
+          : `Birleşik Kesim (#${code})`;
+        showLiveToast(`➕ #${code} parçaları mevcut listeye eklendi.`);
+      } else {
+        optimizerParts = taggedParts;
+        optimizerSourceLabel = `#${code} — ${p.customer?.name || 'Müşteri'} (${p.summary?.categoryTitle || ''})`;
+        showLiveToast(`📐 #${code} optimizasyona uygulandı.`);
+      }
+      persistOptParts();
       renderOptimizerPartsList();
       runOptimizerUI();
     }
 
-    function setSheetPreset(L, W) {
+    function setSheetPreset(L, W, trimVal = 10) {
       document.getElementById('optSheetL').value = L;
       document.getElementById('optSheetW').value = W;
+      document.getElementById('optTrim').value = trimVal;
       runOptimizerUI();
     }
 
@@ -507,7 +560,8 @@
       optimizerParts = [];
       optimizerSourceLabel = 'Serbest / Manuel Kesim Listesi';
       const sel = document.getElementById('optProjectSelect');
-      if (sel) sel.value = '__manual__';
+      if (sel) sel.value = '';
+      persistOptParts();
       renderOptimizerPartsList();
       runOptimizerUI();
     }
@@ -520,19 +574,24 @@
         lenMm: parseInt(document.getElementById('manL').value, 10),
         widMm: parseInt(document.getElementById('manW').value, 10),
         qty: parseInt(document.getElementById('manQty').value, 10) || 1,
-        bandLen: 1,
-        bandWid: 0,
+        bandLen: parseInt(document.getElementById('manBandL').value || '1', 10),
+        bandWid: parseInt(document.getElementById('manBandW').value || '0', 10),
         note: 'Manuel'
       });
+      if (!optimizerSourceLabel || optimizerSourceLabel === 'Serbest Liste') {
+        optimizerSourceLabel = 'Serbest / Manuel Kesim Listesi';
+      }
       document.getElementById('manName').value = '';
       document.getElementById('manL').value = '';
       document.getElementById('manW').value = '';
+      persistOptParts();
       renderOptimizerPartsList();
       runOptimizerUI();
     }
 
     function removeOptimizerPart(idx) {
       optimizerParts.splice(idx, 1);
+      persistOptParts();
       renderOptimizerPartsList();
       runOptimizerUI();
     }
@@ -540,6 +599,7 @@
     function changeOptPartQty(idx, delta) {
       if (!optimizerParts[idx]) return;
       optimizerParts[idx].qty = Math.max(1, (optimizerParts[idx].qty || 1) + delta);
+      persistOptParts();
       renderOptimizerPartsList();
       runOptimizerUI();
     }
