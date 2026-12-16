@@ -18,10 +18,10 @@ function showSaveToast(msg = '💾 Otomatik Kaydedildi', isError = false) {
   const toast = document.getElementById('saveToast');
   if (!toast) return;
   toast.textContent = msg;
-  toast.className = `absolute bottom-2.5 right-2.5 ${isError ? 'bg-rose-600/90' : 'bg-emerald-600/90'} text-white px-2.5 py-1 rounded-lg text-[10px] font-bold transition-opacity duration-300 pointer-events-none`;
+  toast.className = `absolute bottom-2.5 right-2.5 ${isError ? 'bg-rose-600/95' : 'bg-emerald-600/90'} text-white px-2.5 py-1 rounded-lg text-[10px] font-bold transition-opacity duration-300 pointer-events-none`;
   toast.style.opacity = '1';
   clearTimeout(saveToastTimer);
-  saveToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2400);
+  saveToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2800);
 }
 
 function getStateSnapshot() {
@@ -57,10 +57,18 @@ function pushHistoryAndSave() {
   if (historyStack.length > 35) historyStack.shift();
   historyIndex = historyStack.length - 1;
 
-  try {
-    localStorage.setItem(STORAGE_KEY, snap);
-    showSaveToast('💾 Otomatik Kaydedildi');
-  } catch (e) {}
+  if (window.activeProjectCode) {
+    if (!window.activeProjectLocked) {
+      window.hasUnsavedCloudChanges = true;
+      syncQuoteButtonsLabel();
+      showSaveToast('✏️ Değişiklik var — Atölyeye iletmek için "Güncelle"ye basın');
+    }
+  } else {
+    try {
+      localStorage.setItem(STORAGE_KEY, snap);
+      showSaveToast('💾 Otomatik Kaydedildi');
+    } catch (e) {}
+  }
   updateHistoryButtons();
 }
 
@@ -74,7 +82,8 @@ function undoAction() {
   if (historyIndex <= 0) return;
   historyIndex--;
   applyStateSnapshot(historyStack[historyIndex]);
-  try { localStorage.setItem(STORAGE_KEY, historyStack[historyIndex]); } catch (e) {}
+  if (window.activeProjectCode && !window.activeProjectLocked) window.hasUnsavedCloudChanges = true;
+  else try { localStorage.setItem(STORAGE_KEY, historyStack[historyIndex]); } catch (e) {}
   updateAll(true);
   updateHistoryButtons();
 }
@@ -83,7 +92,8 @@ function redoAction() {
   if (historyIndex >= historyStack.length - 1) return;
   historyIndex++;
   applyStateSnapshot(historyStack[historyIndex]);
-  try { localStorage.setItem(STORAGE_KEY, historyStack[historyIndex]); } catch (e) {}
+  if (window.activeProjectCode && !window.activeProjectLocked) window.hasUnsavedCloudChanges = true;
+  else try { localStorage.setItem(STORAGE_KEY, historyStack[historyIndex]); } catch (e) {}
   updateAll(true);
   updateHistoryButtons();
 }
@@ -113,12 +123,38 @@ function toggleFullscreen3D() {
   setTimeout(onWindowResize, 50);
 }
 
-// ==================== [TEKLİF AL, GÜNCELLEME & KİLİT AKIŞI] ====================
+// ==================== [TEKLİF AL, KODLU LİNK GÜNCELLEME ŞERİDİ & KİLİT AKIŞI] ====================
 function syncQuoteButtonsLabel() {
   const code = window.activeProjectCode;
   const locked = !!window.activeProjectLocked;
+  const dirty = !!window.hasUnsavedCloudChanges;
+
   const dBtn = document.getElementById('btnQuoteDesktop');
   const mBtn = document.getElementById('btnQuoteMobile');
+  const bar = document.getElementById('projectUpdateBar');
+  const pubCode = document.getElementById('pubCodeLabel');
+  const pubStatus = document.getElementById('pubStatusText');
+  const pubBtn = document.getElementById('pubUpdateBtn');
+
+  if (bar) {
+    bar.classList.toggle('hidden', !code);
+    if (code) {
+      if (pubCode) pubCode.textContent = `#${code}`;
+      if (locked) {
+        bar.className = 'bg-rose-500/15 border-b border-rose-500/40 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0';
+        if (pubStatus) pubStatus.textContent = 'Bu proje atölye tarafından onaylandı/kilitlendi. Değişiklik kaydedilemez.';
+        if (pubBtn) { pubBtn.textContent = '🔒 Düzenleme Kilitli'; pubBtn.className = 'shrink-0 bg-slate-700 text-amber-300 px-3 py-1.5 rounded-lg text-xs font-bold'; }
+      } else if (dirty) {
+        bar.className = 'bg-orange-500/20 border-b border-orange-500/50 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0';
+        if (pubStatus) pubStatus.textContent = 'Kaydedilmemiş değişiklikler var — Atölyeye yansıması için Güncelle’ye basın.';
+        if (pubBtn) { pubBtn.textContent = '💾 Değişiklikleri Güncelle'; pubBtn.className = 'shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black shadow animate-pulse'; }
+      } else {
+        bar.className = 'bg-emerald-500/10 border-b border-emerald-500/30 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0';
+        if (pubStatus) pubStatus.textContent = 'Proje güncel. Değişiklik yaparsanız Güncelle butonuyla atölyeye iletebilirsiniz.';
+        if (pubBtn) { pubBtn.textContent = '💾 Güncelle'; pubBtn.className = 'shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold'; }
+      }
+    }
+  }
 
   if (code && locked) {
     if (dBtn) { dBtn.textContent = `🔒 Kilitli (#${code})`; dBtn.className = 'bg-slate-700 hover:bg-slate-600 text-amber-300 border border-amber-400/40 px-3 py-1.5 rounded-lg text-xs font-bold'; }
@@ -153,13 +189,18 @@ async function handleQuoteOrUpdateClick() {
   }
 
   if (window.activeProjectCode && typeof updateActiveProjectQuick === 'function') {
+    const pubBtn = document.getElementById('pubUpdateBtn');
+    if (pubBtn) { pubBtn.disabled = true; pubBtn.textContent = '⏳ Güncelleniyor...'; }
+
     try {
-      showSaveToast('⏳ Proje güncelleniyor...');
       const res = await updateActiveProjectQuick();
+      syncQuoteButtonsLabel();
+      showSaveToast(`✅ #${res.code} atölye panelinde güncellendi!`);
+
       const baseUrl = window.location.origin + window.location.pathname;
       const shareUrl = `${baseUrl}?proje=${res.code}`;
 
-      document.getElementById('savedStatusMsg').textContent = 'Mevcut Projeniz Güncellendi! Atölye paneline anlık yansıdı.';
+      document.getElementById('savedStatusMsg').textContent = '✅ Tasarımınız Güncellendi ve Atölye Paneline Anında Yansıdı!';
       document.getElementById('savedProjectCode').textContent = `#${res.code}`;
       document.getElementById('savedProjectUrl').value = shareUrl;
       const waText = `Merhaba Panda Mobilya, #${res.code} numaralı tasarımımı güncelledim.\n• Yeni Ölçü: ${res.summary.widthCm}x${res.summary.heightCm}x${res.summary.depthCm} cm\n• Yeni Tahmini Fiyat: ${res.summary.estimatedPrice.toLocaleString('tr-TR')} ₺\n• Link: ${shareUrl}`;
@@ -169,13 +210,16 @@ async function handleQuoteOrUpdateClick() {
       document.getElementById('quoteSuccess').classList.remove('hidden');
       document.getElementById('quoteModal').classList.remove('hidden');
     } catch (err) {
-      if (err.code === 'PROJECT_LOCKED' || String(err.message).includes('permission')) {
+      if (err.code === 'PROJECT_LOCKED') {
         window.activeProjectLocked = true;
         syncQuoteButtonsLabel();
         showLockedNoticeModal();
       } else {
-        showSaveToast('⚠️ Güncelleme hatası: ' + err.message, true);
+        showSaveToast('⚠️ Güncelleme başarısız: ' + err.message, true);
       }
+    } finally {
+      if (pubBtn) pubBtn.disabled = false;
+      syncQuoteButtonsLabel();
     }
   } else {
     openQuoteModal();
