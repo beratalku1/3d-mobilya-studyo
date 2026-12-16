@@ -99,7 +99,7 @@
 
       <div id="panelTabsBar" class="grid grid-cols-4 border-b border-slate-800 bg-[#10141c] text-[11px] font-bold shrink-0">
         <button onclick="setPanelTab('module')"   id="ptab-module"   class="py-2.5 sm:py-3 border-b-2 border-amber-400 text-amber-400">1. Modül</button>
-        <button onclick="setPanelTab('style')"    id="ptab-style"    class="py-2.5 sm:py-3 text-slate-400">2. Kapak</button>
+        <button onclick="setPanelTab('style')"    id="ptab-style"    class="py-2.5 sm:py-3 text-slate-400">2. Kapak/Kulp</button>
         <button onclick="setPanelTab('hardware')" id="ptab-hardware" class="py-2.5 sm:py-3 text-slate-400">3. Genel</button>
         <button onclick="setPanelTab('room')"     id="ptab-room"     class="py-2.5 sm:py-3 text-slate-400">4. Oda/Eğim</button>
       </div>
@@ -220,8 +220,13 @@
           </div>
         </div>
 
-        <!-- SEKME 2 -->
+        <!-- SEKME 2: RENK, KAPAK & KULP BİR ARADA -->
         <div id="ppanel-style" class="hidden space-y-4">
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Renk & Ahşap Doku</span><div id="colorGrid" class="grid grid-cols-3 gap-2"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Modeli</span><div id="profileGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Malzemesi</span><div id="materialGrid" class="grid grid-cols-2 gap-1.5"></div></div>
+          <p id="cncLockNotice" class="text-[11px] text-amber-400 bg-amber-400/10 p-2 rounded-lg empty:hidden"></p>
+          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kulp Sistemi</span><div id="handleGrid" class="grid grid-cols-2 gap-1.5"></div></div>
           <div class="bg-[#1b202c] p-3 rounded-xl border border-indigo-500/40 space-y-2">
             <span class="text-[11px] font-bold text-indigo-300 uppercase block">↔️ Tüm Dolap Raylı Kapak</span>
             <div class="grid grid-cols-3 gap-1.5">
@@ -238,13 +243,9 @@
               </div>
             </div>
           </div>
-          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Renk & Ahşap Doku</span><div id="colorGrid" class="grid grid-cols-3 gap-2"></div></div>
-          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Modeli</span><div id="profileGrid" class="grid grid-cols-2 gap-1.5"></div></div>
-          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kapak Malzemesi</span><div id="materialGrid" class="grid grid-cols-2 gap-1.5"></div></div>
-          <p id="cncLockNotice" class="text-[11px] text-amber-400 bg-amber-400/10 p-2 rounded-lg empty:hidden"></p>
         </div>
 
-        <!-- SEKME 3 -->
+        <!-- SEKME 3: GENEL PLAN, ÖLÇÜ & RAY -->
         <div id="ppanel-hardware" class="hidden space-y-4">
           <div class="bg-[#1b202c] p-3 rounded-xl border border-slate-800 space-y-2.5">
             <span class="text-[11px] font-bold text-slate-400 uppercase block">Plan Yerleşimi (Düz / L / U)</span>
@@ -276,7 +277,6 @@
             </div>
           </div>
 
-          <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Kulp Sistemi</span><div id="handleGrid" class="grid grid-cols-2 gap-1.5"></div></div>
           <div><span class="text-[11px] font-bold text-slate-400 uppercase block mb-2">Çekmece Ray Kalitesi</span><div id="slideGrid" class="grid grid-cols-2 gap-1.5"></div></div>
         </div>
 
