@@ -397,6 +397,10 @@
             <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0 border-t-2 border-dashed border-red-500"></span> 10 mm Kenar Temizleme</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-slate-300 border border-dashed border-slate-500"></span> Kullanılabilir Artık (≥20×20 cm)</span>
             <span><strong class="text-slate-200">↻</strong> = 90° Döndürüldü</span>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer text-sky-300 font-semibold ml-auto">
+              <input id="optShowCuts" type="checkbox" checked onchange="runOptimizerUI()" class="accent-sky-400">
+              ✂️ Şemada Kesim Sırası (K1, K2...)
+            </label>
           </div>
 
           <div id="optSheetsContainer" class="space-y-6"></div>
@@ -405,10 +409,10 @@
     </div>
   </div>
 
-  <script src="presets.js?v=7"></script>
-  <script src="firebase-db.js?v=7"></script>
-  <script src="cutlist.js?v=7"></script>
-  <script src="optimizer.js?v=7"></script>
+  <script src="presets.js?v=8"></script>
+  <script src="firebase-db.js?v=8"></script>
+  <script src="cutlist.js?v=8"></script>
+  <script src="optimizer.js?v=8"></script>
   <script>
     const auth = firebase.auth();
     let allProjects = [];
@@ -687,7 +691,7 @@
       } else {
         warn.classList.add('hidden');
       }
-
+      const showCuts = document.getElementById('optShowCuts')?.checked !== false;
       let svgSeq = 0;
       document.getElementById('optSheetsContainer').innerHTML = lastOptResult.groups.map(grp => `
         <div class="space-y-3">
@@ -722,8 +726,9 @@
                       <span class="text-rose-400 font-bold">%${sh.wastePct} Fire</span>
                     </div>
                   </div>
-                  ${renderSheetSVG(sh, lastOptResult.config, svgSeq)}
+                  ${renderSheetSVG(sh, lastOptResult.config, svgSeq, showCuts)}
                   <div class="flex flex-wrap gap-1 pt-1">${partChips}</div>
+                  ${typeof renderCutSequenceHTML === 'function' ? renderCutSequenceHTML(sh, lastOptResult.config) : ''}
                 </div>`;
             }).join('')}
           </div>
