@@ -12,6 +12,7 @@ const firebaseConfig = {
 let db = null;
 window.activeProjectCode = null;
 window.activeProjectLocked = false;
+window.hasUnsavedCloudChanges = false;
 
 try {
   if (typeof firebase !== 'undefined') {
@@ -104,17 +105,20 @@ async function saveProjectToCloud(customerInfo) {
     window.activeProjectLocked = false;
   }
 
+  window.hasUnsavedCloudChanges = false;
   const baseUrl = window.location.origin + window.location.pathname;
   const shareUrl = `${baseUrl}?proje=${code}`;
   return { code, shareUrl, summary, isUpdate };
 }
 
 async function updateActiveProjectQuick() {
-  if (!db || !window.activeProjectCode) return false;
+  if (!db || !window.activeProjectCode) throw new Error('Aktif proje kodu bulunamadı.');
 
   const ref = db.collection('projeler').doc(window.activeProjectCode);
   const currentSnap = await ref.get();
-  if (currentSnap.exists && isProjectLockedData(currentSnap.data())) {
+  if (!currentSnap.exists) throw new Error('Proje veritabanında bulunamadı.');
+
+  if (isProjectLockedData(currentSnap.data())) {
     window.activeProjectLocked = true;
     const err = new Error('Bu sipariş atölye tarafından kilitlendiği için link üzerinden değiştirilemez.');
     err.code = 'PROJECT_LOCKED';
@@ -132,6 +136,8 @@ async function updateActiveProjectQuick() {
     stateJson: getStateSnapshot(),
     thumbnail
   });
+
+  window.hasUnsavedCloudChanges = false;
   return { code: window.activeProjectCode, summary };
 }
 
@@ -141,7 +147,7 @@ async function loadProjectFromUrl() {
   if (!code || !db) return false;
 
   try {
-    const cleanCode = code.trim();
+    const cleanCode = code.trim().replace(/^#/, '');
     const snap = await db.collection('projeler').doc(cleanCode).get();
     if (!snap.exists) {
       showSaveToast(`⚠️ #${cleanCode} projesi bulunamadı`, true);
@@ -151,16 +157,18 @@ async function loadProjectFromUrl() {
     if (data.stateJson) {
       window.activeProjectCode = cleanCode;
       window.activeProjectLocked = isProjectLockedData(data);
+      window.hasUnsavedCloudChanges = false;
       applyStateSnapshot(data.stateJson);
       updateAll(true);
       resetCameraView('angle');
       showSaveToast(window.activeProjectLocked
         ? `🔒 #${cleanCode} onaylı proje (Düzenleme kilitli)`
-        : `📂 #${cleanCode} yüklendi`);
+        : `📂 #${cleanCode} yüklendi — Değişiklik sonrası "Güncelle"ye basın`);
       return true;
     }
   } catch (err) {
     console.error('Proje yükleme hatası:', err);
+    showSaveToast('⚠️ Proje yüklenemedi: ' + err.message, true);
   }
   return false;
 }
