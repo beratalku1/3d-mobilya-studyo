@@ -17,7 +17,7 @@ const BASE_LAYOUT_TYPES = {
   bunk_double: { label: 'Merdivenli 2 Yataklı Ranza + Kitaplık', short: 'Merdivenli Ranza', fixedCm: 245, isTall: true, defaultMode: 'open', noDrawers: true, allowedCats: ['bunk'] },
   bunk_l_desk: { label: 'L-Tipi Merdivenli & Masalı Ranza', short: 'L-Tipi Ranza', fixedCm: 245, isTall: true, defaultMode: 'open', noDrawers: true, allowedCats: ['bunk'] },
   bunk_desk:   { label: 'Önden Merdivenli Masalı Ranza', short: 'Masalı Ranza', fixedCm: 200, isTall: true, defaultMode: 'open', noDrawers: true, allowedCats: ['bunk'] },
-  single_bed:  { label: 'Tek Kişilik Karyola + Alt Çekmece', short: 'Tekli Yatak', fixedCm: 200, isTall: true, defaultMode: 'open', allowedCats: ['bunk', 'bedroom'] },
+  single_bed:  { label: 'Tek Kişilik Karyola + Alt Çekmece', short: 'Tekli Yatak', fixedCm: 200, isTall: true, defaultMode: 'open', noDrawers: true, allowedCats: ['bunk', 'bedroom'] },
 
   low_nightstand: { label: '2 Çekmeceli Komodin (50cm)', short: 'Komodin', fixedCm: 50, isLow: true, lowH: 52, allowedCats: ['bedroom', 'bunk'] },
   low_dresser:    { label: '4 Çekmeceli Şifonyer (90cm)', short: 'Şifonyer', fixedCm: 90, isLow: true, lowH: 95, allowedCats: ['bedroom', 'wardrobe'] },
@@ -61,19 +61,36 @@ const DOOR_MATERIALS = {
 };
 
 const DOOR_PROFILES = {
-  duz: { name: 'Düz', requiresCnc: false }, havuz: { name: 'Havuz', requiresCnc: true },
-  shaker: { name: 'Shaker', requiresCnc: true }, slim_shaker: { name: 'Slim Shaker', requiresCnc: true },
-  cift_cerceve: { name: 'Çift Çerçeve', requiresCnc: true }, country: { name: 'Country', requiresCnc: true },
-  lambri: { name: 'Lambri (Çıtalı)', requiresCnc: true }, panjur: { name: 'Panjur', requiresCnc: true }
+  duz:             { name: 'Düz', requiresCnc: false },
+  shaker:          { name: 'Shaker', requiresCnc: true },
+  slim_shaker:     { name: 'Slim Shaker', requiresCnc: true },
+  bolmeli_shaker:  { name: 'Bölmeli Shaker', requiresCnc: true },
+  kemerli_oluklu:  { name: 'Kemerli & Oluklu', requiresCnc: true },
+  yari_oluklu:     { name: 'Yarı Oluklu', requiresCnc: true },
+  oluklu:          { name: 'Tam Oluklu (Fitilli)', requiresCnc: true },
+  cift_cerceve:    { name: 'Çift Çerçeve', requiresCnc: true },
+  kademeli_klasik: { name: 'Kademeli Klasik', requiresCnc: true },
+  havuz:           { name: 'Havuz', requiresCnc: true },
+  country:         { name: 'Country', requiresCnc: true },
+  lambri:          { name: 'Lambri (Çıtalı)', requiresCnc: true },
+  panjur:          { name: 'Panjur', requiresCnc: true },
+  geometrik:       { name: 'Geometrik CNC', requiresCnc: true }
 };
 
 const HANDLE_SYSTEMS = {
-  normal_bar: { name: 'Normal Bar', group: 'Dışta' }, knob: { name: 'Düğme (Topuz)', group: 'Dışta' },
-  wood_handle: { name: 'Ahşap Kulp', group: 'Dışta' }, leather: { name: 'Deri Kulp', group: 'Dışta' },
-  alu_profile: { name: 'Alüminyum Boy', group: 'Kenarda' }, edge_pull: { name: 'Kenar Kulp', group: 'Kenarda' },
-  recessed: { name: 'Gömme Kulp', group: 'Kenarda' }, bevel_45: { name: '45° Pahlı', group: 'Kenarda' },
-  gola: { name: 'Gola Kanal', group: 'Gövdede' }, nirvana: { name: 'Nirvana Siyah', group: 'Gövdede' },
-  push_open: { name: 'Bas-Aç (Kulpsuz)', group: 'Kulpsuz' }
+  normal_bar:      { name: 'Normal Bar', group: 'Dışta' },
+  long_bar:        { name: 'Uzun Boy Bar', group: 'Dışta' },
+  knob:            { name: 'Düğme (Topuz)', group: 'Dışta' },
+  wood_handle:     { name: 'Ahşap Kulp', group: 'Dışta' },
+  leather:         { name: 'Deri Kulp', group: 'Dışta' },
+  alu_profile:     { name: 'Alüminyum Boy', group: 'Kenarda' },
+  edge_pull:       { name: 'Kenar Kulp', group: 'Kenarda' },
+  center_recessed: { name: 'Ortadan Gömme', group: 'Gömme' },
+  recessed:        { name: 'Gömme Kulp', group: 'Gömme' },
+  bevel_45:        { name: '45° Pahlı', group: 'Kenarda' },
+  gola:            { name: 'Gola Kanal', group: 'Gövdede' },
+  nirvana:         { name: 'Nirvana Siyah', group: 'Gövdede' },
+  push_open:       { name: 'Bas-Aç (Kulpsuz)', group: 'Kulpsuz' }
 };
 
 const DRAWER_SLIDE_SYSTEMS = {
@@ -133,7 +150,7 @@ const CATEGORY_PRESETS = {
     ]
   },
   bookcase: {
-    title: 'Çalışma Odası & Kitaplık', hasUpperZone: true, globalSliding: 0, w: 280, h: 220, d: 45, upperD: 32, mount: 'plinth',
+    title: 'Çalışma Odası & Kitaplık', hasUpperZone: true, globalSliding: 0, w: 280, h: 220, d: 55, upperD: 26, mount: 'plinth',
     sections: [
       { baseType: 'tall_pantry',    baseShelves: 5, drawers: 0, doorMode: 'door',  doorSystem: 'hinged', upperType: 'upper_none',  upperShelves: 0 },
       { baseType: 'tall_desk_unit', baseShelves: 2, drawers: 1, doorMode: 'door',  doorSystem: 'hinged', upperType: 'upper_none',  upperShelves: 0, customW: 100 },
@@ -315,9 +332,14 @@ function getSectionHeightCm(sec, secIdx = -1) {
   return baseH;
 }
 
-function getCornerSpanCm(side) { return (side === 'left' ? hasLeftWing() : hasRightWing()) ? (state.depth + 30) : 0; }
+function getWingDepthCm() { return state.category === 'bunk' ? Math.min(state.depth, 60) : state.depth; }
+function getCornerSpanCm(side) { return (side === 'left' ? hasLeftWing() : hasRightWing()) ? (getWingDepthCm() + 30) : 0; }
 function getUpperCornerSpanCm(side) { return (side === 'left' ? hasLeftWing() : hasRightWing()) ? (state.upperDepth + 30) : 0; }
-function getReturnNetCm(side) { return (side === 'left' ? hasLeftWing() : hasRightWing()) ? Math.max(45, (side === 'left' ? state.returnWidthLeft : state.returnWidthRight) - getCornerSpanCm(side)) : 0; }
+function getReturnNetCm(side) {
+  if (!(side === 'left' ? hasLeftWing() : hasRightWing())) return 0;
+  const zSpan = (state.category === 'bunk' ? Math.max(92, state.depth) : state.depth) + 30;
+  return Math.max(45, (side === 'left' ? state.returnWidthLeft : state.returnWidthRight) - zSpan);
+}
 function getUpperReturnNetCm(side) { return (side === 'left' ? hasLeftWing() : hasRightWing()) ? Math.max(45, (side === 'left' ? state.returnWidthLeft : state.returnWidthRight) - getUpperCornerSpanCm(side)) : 0; }
 
 function syncReturnSections() {
