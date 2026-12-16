@@ -14,8 +14,6 @@ function resetDoorDrawerLists() {
 }
 
 // ==================== [BÖLÜM 2: 3D KAPAK & KULP OLUŞTURUCU] ====================
-// doorStyle: 'door' | 'glass' | 'mirror'
-// handlePos: 'left' | 'right' | 'center' | 'bottom' | 'none'
 function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos, isUpper = false) {
   const g = new THREE.Group();
   const thick = 0.018;
@@ -35,19 +33,106 @@ function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos, isUpper = fals
   } else {
     addBox(g, w, h, thick, 0, 0, thick / 2, mats.door);
 
-    if (['shaker', 'slim_shaker', 'country', 'havuz', 'cift_cerceve'].includes(prof) && w > 0.14 && h > 0.12) {
-      const f = prof === 'slim_shaker' ? 0.022 : 0.048;
+    if (w > 0.14 && h > 0.12) {
       const relief = 0.005;
-      addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
-      addBox(g, w - 0.004, f, relief, 0, -h / 2 + f / 2, thick + relief / 2, mats.door);
-      addBox(g, f, h - 2 * f, relief, -w / 2 + f / 2, 0, thick + relief / 2, mats.door);
-      addBox(g, f, h - 2 * f, relief, w / 2 - f / 2, 0, thick + relief / 2, mats.door);
-    } else if (prof === 'lambri') {
-      const count = Math.floor(w / 0.05);
-      for (let i = 1; i < count; i++) addBox(g, 0.004, h - 0.01, 0.003, -w / 2 + i * (w / count), 0, thick + 0.001, mats.plinth);
-    } else if (prof === 'panjur') {
-      const count = Math.floor(h / 0.045);
-      for (let i = 1; i < count; i++) addBox(g, w - 0.08, 0.005, 0.004, 0, -h / 2 + i * (h / count), thick + 0.002, mats.plinth);
+
+      if (['shaker', 'slim_shaker', 'country', 'havuz'].includes(prof)) {
+        const f = prof === 'slim_shaker' ? 0.022 : 0.048;
+        addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
+        addBox(g, w - 0.004, f, relief, 0, -h / 2 + f / 2, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, -w / 2 + f / 2, 0, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, w / 2 - f / 2, 0, thick + relief / 2, mats.door);
+      }
+      else if (prof === 'bolmeli_shaker') {
+        const f = 0.042;
+        addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
+        addBox(g, w - 0.004, f, relief, 0, -h / 2 + f / 2, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, -w / 2 + f / 2, 0, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, w / 2 - f / 2, 0, thick + relief / 2, mats.door);
+        const rails = h > 1.3 ? 3 : (h > 0.7 ? 1 : 0);
+        for (let r = 1; r <= rails; r++) {
+          addBox(g, w - 2 * f, 0.032, relief, 0, -h / 2 + (h / (rails + 1)) * r, thick + relief / 2, mats.door);
+        }
+      }
+      else if (prof === 'cift_cerceve' || prof === 'kademeli_klasik') {
+        const f = 0.046;
+        addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
+        addBox(g, w - 0.004, f, relief, 0, -h / 2 + f / 2, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, -w / 2 + f / 2, 0, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, w / 2 - f / 2, 0, thick + relief / 2, mats.door);
+        // İç ikinci kademe çıta
+        const f2 = 0.014, ins = f + 0.018;
+        if (w > ins * 2 + 0.05 && h > ins * 2 + 0.05) {
+          addBox(g, w - ins * 2, f2, relief * 0.7, 0, h / 2 - ins, thick + relief * 0.35, mats.door);
+          addBox(g, w - ins * 2, f2, relief * 0.7, 0, -h / 2 + ins, thick + relief * 0.35, mats.door);
+          addBox(g, f2, h - ins * 2, relief * 0.7, -w / 2 + ins, 0, thick + relief * 0.35, mats.door);
+          addBox(g, f2, h - ins * 2, relief * 0.7, w / 2 - ins, 0, thick + relief * 0.35, mats.door);
+        }
+        if (prof === 'kademeli_klasik' && h > 1.2) {
+          addBox(g, w - 2 * f, 0.044, relief, 0, -h * 0.12, thick + relief / 2, mats.door);
+        }
+      }
+      else if (prof === 'oluklu') {
+        const count = Math.max(4, Math.floor(w / 0.022));
+        for (let i = 1; i < count; i++) {
+          addBox(g, 0.004, h - 0.012, 0.003, -w / 2 + i * (w / count), 0, thick + 0.0015, mats.plinth);
+        }
+      }
+      else if (prof === 'yari_oluklu' || prof === 'kemerli_oluklu') {
+        const splitY = -h * 0.14;
+        const botH = (splitY - (-h / 2));
+        const f = 0.024;
+        // Yatay ayırıcı kayıt
+        addBox(g, w - 0.006, 0.022, relief, 0, splitY, thick + relief / 2, mats.door);
+        // Alt bölüm dikey oluklar
+        const count = Math.max(4, Math.floor(w / 0.024));
+        for (let i = 1; i < count; i++) {
+          addBox(g, 0.004, Math.max(0.04, botH - 0.02), 0.003, -w / 2 + i * (w / count), -h / 2 + botH / 2, thick + 0.0015, mats.plinth);
+        }
+        // Üst bölüm çerçeve (kemerli veya düz)
+        const topH = h / 2 - splitY;
+        addBox(g, f, topH, relief, -w / 2 + f / 2, splitY + topH / 2, thick + relief / 2, mats.door);
+        addBox(g, f, topH, relief, w / 2 - f / 2, splitY + topH / 2, thick + relief / 2, mats.door);
+        addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
+        if (prof === 'kemerli_oluklu' && w > 0.24 && topH > 0.24) {
+          const r = Math.min((w - 2 * f) / 2, topH * 0.35);
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(r, 0.007, 8, 20, Math.PI), mats.door);
+          arch.position.set(0, h / 2 - f - r, thick + 0.003);
+          g.add(arch);
+        }
+      }
+      else if (prof === 'lambri') {
+        const count = Math.floor(w / 0.05);
+        for (let i = 1; i < count; i++) addBox(g, 0.004, h - 0.01, 0.003, -w / 2 + i * (w / count), 0, thick + 0.001, mats.plinth);
+      }
+      else if (prof === 'panjur') {
+        const f = 0.036;
+        addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
+        addBox(g, w - 0.004, f, relief, 0, -h / 2 + f / 2, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, -w / 2 + f / 2, 0, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, w / 2 - f / 2, 0, thick + relief / 2, mats.door);
+        const count = Math.floor((h - 2 * f) / 0.034);
+        for (let i = 1; i < count; i++) addBox(g, w - 2 * f - 0.01, 0.005, 0.004, 0, -h / 2 + f + i * ((h - 2 * f) / count), thick + 0.002, mats.plinth);
+      }
+      else if (prof === 'geometrik') {
+        const f = 0.03;
+        addBox(g, w - 0.004, f, relief, 0, h / 2 - f / 2, thick + relief / 2, mats.door);
+        addBox(g, w - 0.004, f, relief, 0, -h / 2 + f / 2, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, -w / 2 + f / 2, 0, thick + relief / 2, mats.door);
+        addBox(g, f, h - 2 * f, relief, w / 2 - f / 2, 0, thick + relief / 2, mats.door);
+        const rows = Math.max(2, Math.round(h / 0.45));
+        const cellH = (h - 2 * f) / rows;
+        for (let r = 0; r < rows; r++) {
+          const cy = -h / 2 + f + (r + 0.5) * cellH;
+          if (r > 0) addBox(g, w - 2 * f, 0.016, relief, 0, -h / 2 + f + r * cellH, thick + relief / 2, mats.door);
+          const diagLen = Math.hypot(w - 2 * f - 0.02, cellH - 0.02) * 0.78;
+          const b1 = new THREE.Mesh(unitBoxGeo, mats.door);
+          b1.scale.set(diagLen, 0.016, relief); b1.position.set(0, cy, thick + relief / 2); b1.rotation.z = Math.atan2(cellH, w - 2 * f);
+          const b2 = new THREE.Mesh(unitBoxGeo, mats.door);
+          b2.scale.set(diagLen, 0.016, relief); b2.position.set(0, cy, thick + relief / 2); b2.rotation.z = -Math.atan2(cellH, w - 2 * f);
+          g.add(b1, b2);
+        }
+      }
     }
   }
 
@@ -56,36 +141,76 @@ function buildDoorMeshGroup(w, h, doorStyle, isDrawer, handlePos, isUpper = fals
   const hType = state.handleType;
   const hz = thick + 0.014;
   const isHoriz = isDrawer || handlePos === 'bottom';
+  const isTallDoor = !isDrawer && !isUpper && handlePos !== 'bottom' && h > 1.15;
   const bottomEdge = (handlePos === 'bottom') || (isUpper && !isDrawer);
+  const openSideX = handlePos === 'left' ? (w / 2 - 0.007) : (-w / 2 + 0.007);
   const hx = isHoriz ? 0 : (handlePos === 'left' ? w / 2 - 0.04 : -w / 2 + 0.04);
   const hy = isDrawer ? Math.min(0.03, h / 2 - 0.03) : (handlePos === 'bottom' ? (-h / 2 + 0.04) : 0);
 
-  if (hType === 'normal_bar') addBox(g, isHoriz ? Math.min(0.16, w * 0.45) : 0.012, isHoriz ? 0.012 : Math.min(0.18, h * 0.4), 0.014, hx, hy, hz, mats.darkMetal);
+  if (hType === 'normal_bar') {
+    addBox(g, isHoriz ? Math.min(0.16, w * 0.45) : 0.012, isHoriz ? 0.012 : Math.min(0.18, h * 0.4), 0.014, hx, hy, hz, mats.darkMetal);
+  }
+  else if (hType === 'long_bar') {
+    const len = isHoriz ? Math.min(0.42, w * 0.65) : Math.min(0.85, h * 0.48);
+    addBox(g, isHoriz ? len : 0.014, isHoriz ? 0.014 : len, 0.016, hx, hy, hz, mats.darkMetal);
+  }
   else if (hType === 'knob') {
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), mats.metal);
     knob.position.set(hx, hy, hz);
     g.add(knob);
   }
-  else if (hType === 'wood_handle') addBox(g, isHoriz ? 0.15 : 0.018, isHoriz ? 0.018 : 0.16, 0.018, hx, hy, hz, mats.woodHandle);
-  else if (hType === 'leather') addBox(g, isHoriz ? 0.11 : 0.02, isHoriz ? 0.02 : 0.11, 0.014, hx, hy, hz, mats.leather);
-  else if (hType === 'alu_profile' || hType === 'edge_pull') {
-    const edgeY = bottomEdge ? (-h / 2 + 0.005) : (h / 2 - 0.005);
-    addBox(g, hType === 'alu_profile' ? w : Math.min(w * 0.5, 0.22), 0.014, 0.024, 0, edgeY, thick + 0.004, mats.metal);
+  else if (hType === 'wood_handle') {
+    addBox(g, isHoriz ? 0.15 : 0.018, isHoriz ? 0.018 : (isTallDoor ? 0.45 : 0.16), 0.018, hx, hy, hz, mats.woodHandle);
   }
-  else if (hType === 'recessed') addBox(g, isHoriz ? 0.13 : 0.022, isHoriz ? 0.022 : 0.13, 0.004, hx, hy, thick + 0.002, mats.darkMetal);
+  else if (hType === 'leather') {
+    addBox(g, isHoriz ? 0.11 : 0.02, isHoriz ? 0.02 : 0.11, 0.014, hx, hy, hz, mats.leather);
+  }
+  else if (hType === 'center_recessed') {
+    // Boydan kapakta ortada dikey içe gömük şık oyuk kulp (alt/üstte yatay ortada)
+    if (isTallDoor) {
+      const slotH = Math.min(0.45, h * 0.28);
+      addBox(g, 0.024, slotH, 0.005, openSideX - (handlePos === 'left' ? 0.01 : -0.01), 0, thick + 0.002, mats.darkMetal);
+    } else {
+      const edgeY = bottomEdge ? (-h / 2 + 0.016) : (h / 2 - 0.016);
+      addBox(g, Math.min(0.18, w * 0.4), 0.022, 0.005, 0, edgeY, thick + 0.002, mats.darkMetal);
+    }
+  }
+  else if (hType === 'alu_profile' || hType === 'edge_pull') {
+    if (isTallDoor) {
+      // Boydan kapakta sağ/sol açılan kenar boyunca DİKEY kulp
+      const len = hType === 'alu_profile' ? h : Math.min(h * 0.28, 0.34);
+      addBox(g, 0.014, len, 0.024, openSideX, 0, thick + 0.004, mats.metal);
+    } else {
+      const edgeY = bottomEdge ? (-h / 2 + 0.005) : (h / 2 - 0.005);
+      addBox(g, hType === 'alu_profile' ? w : Math.min(w * 0.5, 0.22), 0.014, 0.024, 0, edgeY, thick + 0.004, mats.metal);
+    }
+  }
+  else if (hType === 'recessed') {
+    addBox(g, isHoriz ? 0.13 : 0.022, isHoriz ? 0.022 : 0.16, 0.004, hx, hy, thick + 0.002, mats.darkMetal);
+  }
   else if (hType === 'bevel_45') {
-    const bevelY = bottomEdge ? (-h / 2 + 0.008) : (h / 2 - 0.008);
-    addBox(g, w - 0.004, 0.016, 0.006, 0, bevelY, thick + 0.002, mats.bevel);
+    if (isTallDoor) {
+      addBox(g, 0.016, h - 0.004, 0.006, openSideX, 0, thick + 0.002, mats.bevel);
+    } else {
+      const bevelY = bottomEdge ? (-h / 2 + 0.008) : (h / 2 - 0.008);
+      addBox(g, w - 0.004, 0.016, 0.006, 0, bevelY, thick + 0.002, mats.bevel);
+    }
   }
   else if (hType === 'gola' || hType === 'nirvana') {
-    const golaY = bottomEdge ? (-h / 2 - 0.011) : (h / 2 + 0.011);
-    addBox(g, w, 0.022, 0.012, 0, golaY, 0.006, hType === 'nirvana' ? mats.darkMetal : mats.metal);
+    const mat = hType === 'nirvana' ? mats.darkMetal : mats.metal;
+    if (isTallDoor) {
+      const gx = handlePos === 'left' ? (w / 2 + 0.006) : (-w / 2 - 0.006);
+      addBox(g, 0.022, h, 0.012, gx, 0, 0.006, mat);
+    } else {
+      const golaY = bottomEdge ? (-h / 2 - 0.011) : (h / 2 + 0.011);
+      addBox(g, w, 0.022, 0.012, 0, golaY, 0.006, mat);
+    }
   }
 
   return g;
 }
 
-// ==================== [BÖLÜM 3: ANA KAPAK YÖNLENDİRİCİ (6 SİSTEM) & TÜM DOLAP RAYLI] ====================
+// ==================== [BÖLÜM 3: ANA KAPAK YÖNLENDİRİCİ & TÜM DOLAP RAYLI] ====================
 function addCabinetDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, doorSystem = 'hinged', forceSingleSide = null, targetKey = '') {
   if (!state.showDoors) return;
 
@@ -103,7 +228,6 @@ function addCabinetDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, doorSyste
   else addHingedDoors(parent, w, h, cx, y0, frontZ, doorStyle, gap, null, targetKey, w > 0.65 ? 2 : 1);
 }
 
-// Tüm Dolap Boyunca 2 veya 3 Geniş Kayar Kapı
 function addGlobalSlidingDoors(parent, totalW, h, y0, frontZ, doorCount, mirrorMode) {
   if (!state.showDoors || doorCount < 2 || totalW < 0.8) return;
 
