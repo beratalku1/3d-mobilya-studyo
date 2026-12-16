@@ -1,22 +1,75 @@
 // ==================== [BÖLÜM 1: ORTAK RANZA ELEMANLARI] ====================
 function buildStaircaseWithDrawers(parent, stairW, maxH, D, leftX, backZ, T, gap, baseKey) {
   const steps = 4;
-  const stepH = (maxH - 0.12) / steps;
+  const treadT = 0.024;
+  const totalStairH = maxH - 0.04;
+  const stepH = totalStairH / steps;
   const stepD = D / steps;
+  const cx = leftX + stairW / 2;
+
+  // Merdiven arka kapama paneli
+  addBox(parent, stairW, totalStairH, 0.014, cx, totalStairH / 2, backZ + 0.007, mats.carcass);
 
   for (let i = 0; i < steps; i++) {
     const h = (i + 1) * stepH;
-    const zBack = backZ + (steps - 1 - i) * stepD;
-    const cx = leftX + stairW / 2;
+    const zStepBack = backZ + (steps - 1 - i) * stepD;
+    const zStepFront = backZ + (steps - i) * stepD;
+    const bodyH = h - treadT;
 
-    addBox(parent, T, h, stepD, leftX + T / 2, h / 2, zBack + stepD / 2, mats.carcass);
-    addBox(parent, T, h, stepD, leftX + stairW - T / 2, h / 2, zBack + stepD / 2, mats.carcass);
-    addBox(parent, stairW, 0.026, stepD + 0.012, cx, h + 0.013, zBack + stepD / 2 + 0.006, mats.door);
+    // Basamak yan dikmeleri ve basamak tablası
+    addBox(parent, T, bodyH, stepD, leftX + T / 2, bodyH / 2, zStepBack + stepD / 2, mats.carcass);
+    addBox(parent, T, bodyH, stepD, leftX + stairW - T / 2, bodyH / 2, zStepBack + stepD / 2, mats.carcass);
+    addBox(parent, stairW, treadT, stepD + 0.012, cx, h - treadT / 2, zStepBack + stepD / 2 + 0.006, mats.door);
 
-    const drH = stepH - 0.025;
-    const drY = i * stepH + 0.01;
-    addDrawerStack(parent, stairW - 0.01, drH, stepD, cx, drY, zBack, 1, T, gap, baseKey, false);
+    // Çekmece: Alt basamak üstünden üst basamak tablası altına tam oturur (boşluk bırakmaz)
+    const drY = i * stepH;
+    const drH = stepH - treadT;
+    const drDepth = Math.min(0.48, (steps - i) * stepD);
+    const drBackZ = zStepFront - drDepth;
+    addDrawerStack(parent, stairW, drH, drDepth, cx, drY, drBackZ, 1, T, gap, baseKey, false);
   }
+}
+
+// Merdiven ile üst yatak arasındaki oval/kemerli girişli bölme paneli
+function buildArchedBunkDividerPanel(parent, panelT, h, bedD, xPos, backZ, openY0, mat) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(bedD, 0);
+  shape.lineTo(bedD, h);
+  shape.lineTo(0, h);
+  shape.closePath();
+
+  const z0 = 0.06;
+  const openW = Math.min(0.48, bedD - 0.24);
+  const z1 = z0 + openW;
+  const openY1 = h - 0.06;
+  const openH = openY1 - openY0;
+
+  if (openH >= 0.28 && openW >= 0.24) {
+    const cx = (z0 + z1) / 2;
+    const halfW = openW / 2;
+    const rt = Math.min(halfW, openH * 0.48);
+    const rb = Math.min(0.08, openH * 0.18);
+
+    const hole = new THREE.Path();
+    hole.moveTo(z0, openY0 + rb);
+    hole.lineTo(z0, openY1 - rt);
+    hole.absellipse(cx, openY1 - rt, halfW, rt, Math.PI, 0, true, 0);
+    hole.lineTo(z1, openY0 + rb);
+    hole.absarc(z1 - rb, openY0 + rb, rb, 0, -Math.PI / 2, true);
+    hole.lineTo(z0 + rb, openY0);
+    hole.absarc(z0 + rb, openY0 + rb, rb, -Math.PI / 2, -Math.PI, true);
+    hole.closePath();
+    shape.holes.push(hole);
+  }
+
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: panelT, bevelEnabled: false, curveSegments: 24 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.rotation.y = -Math.PI / 2;
+  mesh.position.set(xPos + panelT, 0, backZ);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
 }
 
 function buildMattressSet(parent, w, d, cx, baseY, cz, rotatePillow = false) {
@@ -84,17 +137,16 @@ function buildBunkBedSection(parent, sec, idx, w, h, D, cx, backZ, T, gap, baseK
     const bodyW = w - stairW;
     const bodyLeft = leftEdge + stairW;
     const bodyCX = bodyLeft + bodyW / 2;
-    const topY = Math.min(h - 0.56, 1.48);
+    const topY = Math.min(h - 0.62, 1.44);
 
     buildStaircaseWithDrawers(parent, stairW, topY, bedD, leftEdge, backZ, T, gap, baseKey);
-    addBox(parent, panelT, h, bedD, bodyLeft + panelT / 2, h / 2, backZ + bedD / 2, mats.carcass);
+    buildArchedBunkDividerPanel(parent, panelT, h, bedD, bodyLeft, backZ, topY + 0.16, mats.carcass);
     addBox(parent, panelT, h, bedD, bodyLeft + bodyW - panelT / 2, h / 2, backZ + bedD / 2, mats.carcass);
     addBox(parent, bodyW, h - topY, 0.018, bodyCX, topY + (h - topY) / 2, backZ + 0.01, mats.carcass);
 
     addBox(parent, bodyW - panelT, 0.16, bedD, bodyCX, topY + 0.08, backZ + bedD / 2, mats.door);
     buildMattressSet(parent, bodyW - 0.1, bedD - 0.08, bodyCX, topY + 0.16, backZ + bedD / 2, false);
-    addBox(parent, bodyW - 0.45, 0.025, 0.025, bodyCX + 0.18, topY + 0.36, frontZ - 0.02, mats.carcass);
-    addBox(parent, bodyW - 0.45, 0.025, 0.025, bodyCX + 0.18, topY + 0.48, frontZ - 0.02, mats.carcass);
+    buildSlattedGuardrail(parent, bodyW - 2 * panelT, 0.34, bodyLeft + panelT, topY + 0.16, frontZ - 0.02);
     addBox(parent, bodyW - 0.06, 0.022, 0.22, bodyCX, topY - 0.08, backZ + 0.12, mats.shelf);
 
     const deskW = bodyW * 0.48;
@@ -122,10 +174,10 @@ function buildBunkBedSection(parent, sec, idx, w, h, D, cx, backZ, T, gap, baseK
     const bodyW = w - stairW;
     const bodyLeft = leftEdge + stairW;
     const bodyCX = bodyLeft + bodyW / 2;
-    const topY = Math.min(h - 0.56, 1.38);
+    const topY = Math.min(h - 0.62, 1.38);
 
     buildStaircaseWithDrawers(parent, stairW, topY, bedD, leftEdge, backZ, T, gap, baseKey);
-    addBox(parent, panelT, h, bedD, bodyLeft + panelT / 2, h / 2, backZ + bedD / 2, mats.door);
+    buildArchedBunkDividerPanel(parent, panelT, h, bedD, bodyLeft, backZ, topY + 0.15, mats.door);
     addBox(parent, panelT, h, bedD, bodyLeft + bodyW - panelT / 2, h / 2, backZ + bedD / 2, mats.door);
     addBox(parent, bodyW - panelT, h - 0.04, 0.018, bodyCX, h / 2, backZ + 0.01, mats.carcass);
 
@@ -139,7 +191,7 @@ function buildBunkBedSection(parent, sec, idx, w, h, D, cx, backZ, T, gap, baseK
 
     addBox(parent, bodyW - panelT, 0.15, bedD, bodyCX, topY + 0.075, backZ + bedD / 2, mats.door);
     buildMattressSet(parent, bodyW - 0.1, bedD - 0.08, bodyCX, topY + 0.15, backZ + bedD / 2, false);
-    buildSlattedGuardrail(parent, bodyW - 0.48, 0.34, bodyLeft + 0.44, topY + 0.15, frontZ - 0.02);
+    buildSlattedGuardrail(parent, bodyW - 2 * panelT, 0.34, bodyLeft + panelT, topY + 0.15, frontZ - 0.02);
 
     registerHitBox(parent, w, h, bedD, cx, h / 2, backZ + bedD / 2, 'main', idx, 'base');
     return;
