@@ -141,8 +141,8 @@ function packMaterialWithStrategy(items, usableW, usableH, kerf, sortMode, split
 }
 
 function optimizeCutPlan(partsList, config = {}) {
-  const sheetL = Math.max(500, parseInt(config.sheetL || 2800, 10));
-  const sheetW = Math.max(500, parseInt(config.sheetW || 2100, 10));
+  const sheetL = Math.max(200, parseInt(config.sheetL || 2800, 10));
+  const sheetW = Math.max(200, parseInt(config.sheetW || 2100, 10));
   const trim = Math.max(0, parseInt(config.trim ?? 10, 10));
   const kerf = Math.max(0, parseFloat(config.kerf ?? 4));
   const grainMode = config.grainMode || 'auto';
