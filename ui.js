@@ -113,12 +113,17 @@ function toggleFullscreen3D() {
   setTimeout(onWindowResize, 50);
 }
 
-// ==================== [TEKLİF AL & PROJE GÜNCELLEME AKIŞI] ====================
+// ==================== [TEKLİF AL, GÜNCELLEME & KİLİT AKIŞI] ====================
 function syncQuoteButtonsLabel() {
   const code = window.activeProjectCode;
+  const locked = !!window.activeProjectLocked;
   const dBtn = document.getElementById('btnQuoteDesktop');
   const mBtn = document.getElementById('btnQuoteMobile');
-  if (code) {
+
+  if (code && locked) {
+    if (dBtn) { dBtn.textContent = `🔒 Kilitli (#${code})`; dBtn.className = 'bg-slate-700 hover:bg-slate-600 text-amber-300 border border-amber-400/40 px-3 py-1.5 rounded-lg text-xs font-bold'; }
+    if (mBtn) { mBtn.textContent = `🔒 Kilitli`; mBtn.className = 'bg-slate-700 text-amber-300 px-2.5 py-1 rounded-lg text-[11px] font-bold'; }
+  } else if (code) {
     if (dBtn) { dBtn.textContent = `💾 Güncelle (#${code})`; dBtn.className = 'bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black'; }
     if (mBtn) { mBtn.textContent = `💾 Güncelle`; mBtn.className = 'bg-amber-400 text-slate-950 px-2.5 py-1 rounded-lg text-[11px] font-black'; }
   } else {
@@ -127,7 +132,26 @@ function syncQuoteButtonsLabel() {
   }
 }
 
+function showLockedNoticeModal() {
+  const code = window.activeProjectCode;
+  const baseUrl = window.location.origin + window.location.pathname;
+  const shareUrl = `${baseUrl}?proje=${code}`;
+  document.getElementById('savedStatusMsg').textContent = '🔒 Bu proje atölye tarafından kilitlendi (Onaylı/Üretimde). Değişiklik için WhatsApp’tan bize ulaşabilirsiniz.';
+  document.getElementById('savedProjectCode').textContent = `#${code}`;
+  document.getElementById('savedProjectUrl').value = shareUrl;
+  const waText = `Merhaba Panda Mobilya, kilitli durumdaki #${code} numaralı siparişimle ilgili görüşmek istiyorum.`;
+  document.getElementById('savedWhatsAppBtn').href = `https://wa.me/905454254212?text=${encodeURIComponent(waText)}`;
+  document.getElementById('quoteForm').classList.add('hidden');
+  document.getElementById('quoteSuccess').classList.remove('hidden');
+  document.getElementById('quoteModal').classList.remove('hidden');
+}
+
 async function handleQuoteOrUpdateClick() {
+  if (window.activeProjectCode && window.activeProjectLocked) {
+    showLockedNoticeModal();
+    return;
+  }
+
   if (window.activeProjectCode && typeof updateActiveProjectQuick === 'function') {
     try {
       showSaveToast('⏳ Proje güncelleniyor...');
@@ -135,7 +159,7 @@ async function handleQuoteOrUpdateClick() {
       const baseUrl = window.location.origin + window.location.pathname;
       const shareUrl = `${baseUrl}?proje=${res.code}`;
 
-      document.getElementById('savedStatusMsg').textContent = 'Mevcut Projeniz Güncellendi! Atölye paneline yansıdı.';
+      document.getElementById('savedStatusMsg').textContent = 'Mevcut Projeniz Güncellendi! Atölye paneline anlık yansıdı.';
       document.getElementById('savedProjectCode').textContent = `#${res.code}`;
       document.getElementById('savedProjectUrl').value = shareUrl;
       const waText = `Merhaba Panda Mobilya, #${res.code} numaralı tasarımımı güncelledim.\n• Yeni Ölçü: ${res.summary.widthCm}x${res.summary.heightCm}x${res.summary.depthCm} cm\n• Yeni Tahmini Fiyat: ${res.summary.estimatedPrice.toLocaleString('tr-TR')} ₺\n• Link: ${shareUrl}`;
@@ -145,10 +169,13 @@ async function handleQuoteOrUpdateClick() {
       document.getElementById('quoteSuccess').classList.remove('hidden');
       document.getElementById('quoteModal').classList.remove('hidden');
     } catch (err) {
-      showSaveToast('⚠️ Güncelleme izni yok, yeni kayıt açılıyor...', true);
-      window.activeProjectCode = null;
-      syncQuoteButtonsLabel();
-      openQuoteModal();
+      if (err.code === 'PROJECT_LOCKED' || String(err.message).includes('permission')) {
+        window.activeProjectLocked = true;
+        syncQuoteButtonsLabel();
+        showLockedNoticeModal();
+      } else {
+        showSaveToast('⚠️ Güncelleme hatası: ' + err.message, true);
+      }
     }
   } else {
     openQuoteModal();
