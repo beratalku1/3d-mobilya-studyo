@@ -16,7 +16,6 @@
     #viewport3d { touch-action: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    /* Telefon yatay çevrildiğinde (Landscape) 3D alanı ezilmesin, yan yana geçsin */
     @media (max-height: 540px) and (orientation: landscape) {
       #mainWorkspace { flex-direction: row !important; }
       #controlPanel { width: 300px !important; height: 100% !important; border-top: 0 !important; border-left: 1px solid #1e293b !important; }
@@ -62,6 +61,17 @@
       <button id="btnQuoteDesktop" onclick="handleQuoteOrUpdateClick()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📲 Teklif Al</button>
     </div>
   </header>
+
+  <!-- ==================== SADECE KODLU LİNKTE (?proje=...) GÖRÜNEN GÜNCELLEME ŞERİDİ ==================== -->
+  <div id="projectUpdateBar" class="hidden bg-amber-500/15 border-b border-amber-500/40 px-3 py-1.5 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <span id="pubCodeLabel" class="font-mono text-xs font-black text-amber-300 shrink-0">#PM-0000</span>
+      <span id="pubStatusText" class="text-[11px] text-slate-200 truncate">Düzenleme yaptığınızda atölyeye iletmek için Güncelle butonuna basın.</span>
+    </div>
+    <button id="pubUpdateBtn" onclick="handleQuoteOrUpdateClick()" class="shrink-0 bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-black shadow transition">
+      💾 Değişiklikleri Güncelle
+    </button>
+  </div>
 
   <div id="mainWorkspace" class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
     <div class="relative flex-1 bg-[#161920] min-h-0">
