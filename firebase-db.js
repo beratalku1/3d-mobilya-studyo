@@ -1,4 +1,4 @@
-// ==================== [FIREBASE KURULUMU & BULUT KAYIT / GÜNCELLEME MOTORU] ====================
+// ==================== [FIREBASE KURULUMU & BULUT KAYIT / GÜNCELLEME / KİLİT MOTORU] ====================
 const firebaseConfig = {
   apiKey: "AIzaSyDE2qYZ5jC--vmK5hijIJ1sQfxWYWaf-jc",
   authDomain: "panda-mobilya.firebaseapp.com",
@@ -11,6 +11,7 @@ const firebaseConfig = {
 
 let db = null;
 window.activeProjectCode = null;
+window.activeProjectLocked = false;
 
 try {
   if (typeof firebase !== 'undefined') {
@@ -26,6 +27,11 @@ function generateProjectCode() {
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   const ch = letters[Math.floor(Math.random() * letters.length)];
   return `PM-${num}${ch}`;
+}
+
+function isProjectLockedData(data) {
+  if (!data) return false;
+  return !!data.customerLocked || ['onaylandi', 'uretimde', 'teslim'].includes(data.status);
 }
 
 function captureSmallThumbnail() {
@@ -62,7 +68,7 @@ function buildCurrentSummary() {
 async function saveProjectToCloud(customerInfo) {
   if (!db) throw new Error('Veritabanı bağlantısı kurulamadı.');
 
-  const isUpdate = !!window.activeProjectCode;
+  const isUpdate = !!window.activeProjectCode && !window.activeProjectLocked;
   const code = isUpdate ? window.activeProjectCode : generateProjectCode();
   const summary = buildCurrentSummary();
   const thumbnail = captureSmallThumbnail();
@@ -71,6 +77,7 @@ async function saveProjectToCloud(customerInfo) {
     await db.collection('projeler').doc(code).update({
       status: 'guncellendi',
       updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      revCount: firebase.firestore.FieldValue.increment(1),
       summary,
       stateJson: getStateSnapshot(),
       thumbnail
@@ -79,7 +86,10 @@ async function saveProjectToCloud(customerInfo) {
     await db.collection('projeler').doc(code).set({
       code,
       status: 'yeni',
+      customerLocked: false,
+      revCount: 0,
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       customer: {
         name: customerInfo.name.trim(),
         phone: customerInfo.phone.trim(),
@@ -91,6 +101,7 @@ async function saveProjectToCloud(customerInfo) {
       thumbnail
     });
     window.activeProjectCode = code;
+    window.activeProjectLocked = false;
   }
 
   const baseUrl = window.location.origin + window.location.pathname;
@@ -100,12 +111,23 @@ async function saveProjectToCloud(customerInfo) {
 
 async function updateActiveProjectQuick() {
   if (!db || !window.activeProjectCode) return false;
+
+  const ref = db.collection('projeler').doc(window.activeProjectCode);
+  const currentSnap = await ref.get();
+  if (currentSnap.exists && isProjectLockedData(currentSnap.data())) {
+    window.activeProjectLocked = true;
+    const err = new Error('Bu sipariş atölye tarafından kilitlendiği için link üzerinden değiştirilemez.');
+    err.code = 'PROJECT_LOCKED';
+    throw err;
+  }
+
   const summary = buildCurrentSummary();
   const thumbnail = captureSmallThumbnail();
 
-  await db.collection('projeler').doc(window.activeProjectCode).update({
+  await ref.update({
     status: 'guncellendi',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    revCount: firebase.firestore.FieldValue.increment(1),
     summary,
     stateJson: getStateSnapshot(),
     thumbnail
@@ -128,10 +150,13 @@ async function loadProjectFromUrl() {
     const data = snap.data();
     if (data.stateJson) {
       window.activeProjectCode = cleanCode;
+      window.activeProjectLocked = isProjectLockedData(data);
       applyStateSnapshot(data.stateJson);
       updateAll(true);
       resetCameraView('angle');
-      showSaveToast(`📂 #${cleanCode} yüklendi`);
+      showSaveToast(window.activeProjectLocked
+        ? `🔒 #${cleanCode} onaylı proje (Düzenleme kilitli)`
+        : `📂 #${cleanCode} yüklendi`);
       return true;
     }
   } catch (err) {
